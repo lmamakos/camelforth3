@@ -1,0 +1,5 @@
+; Z88 CamelForth
+; camelver.def (Version information)
+
+	defc	cfver=$0307
+	defm	"by Garry Lancaster, 23rd August 2001"

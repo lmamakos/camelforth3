@@ -1,0 +1,130 @@
+; Z88 CamelForth
+; camelusr.def (User variable pointers for Cambridge Z88)
+
+; The main areas of memory allocated
+
+defvars	$2000 {
+	farmem		ds.b	256
+	userst		ds.w	64		; 64 cells
+	usr_hold	ds.b	34		; HOLD area, 34 bytes
+	usr_pad		ds.b	84		; PAD, 84 bytes
+	usr_rstackbot	ds.w	93		; return stack, 93 words
+	usr_tib		ds.b	80		; TIB, 80 bytes
+	usr_zpad	ds.b	256		; 0PAD, 256 bytes
+	usr_fline	ds.b	128		; file line input, 128 bytes
+	usr_stringscr	ds.b	128		; string scratch, 128 bytes
+}
+
+defc	usr_rstacktop	=	usr_tib
+
+; Per task stack sizes
+
+defc	DATA_STACK_SIZE	=	256		; 128 cells per data stack
+defc	RET_STACK_SIZE	=	128		; 64 cells per return stack
+
+; Memory reserved for memory management (even if we don't use any!)
+; We've allowed 256 bytes for this, though we're only using 229, so the
+; remainder can be used for further user variables
+
+; Following initialised by executing memory pool word
+
+defvars	farmem {
+	pool_table	ds.b	224
+	malloc_table	ds.w	1
+	farpages	ds.w	1
+	farmemspec	ds.b	1
+
+; Following initialised on application startup in camelini.s
+
+	uinitadd	ds.w	1		; where UINIT is
+	initsp		ds.w	1
+
+; Following extra user variables initialised by COLD (all 20 bytes erased)
+
+	usr_blockids	ds.w	4		; file IDs for block mappings
+	usr_srcid	ds.w	1
+	usr_source	ds.w	2		; 2 cells
+	usr_in		ds.w	1
+	usr_blk		ds.w	1
+	basegr		ds.p	1		; seg2 add followed by bank
+	usr_seed	ds.w	1
+}
+
+; Now the 64 cells of the user variables themselves
+
+; Section A are contained in #INIT with initial values copied from UINIT,
+; and are GLOBAL
+
+defvars userst {
+	usr_pending	ds.w	1
+	usr_cold	ds.w	1
+	usr_quit	ds.w	1
+	usr_draw	ds.w	1
+	usr_esc		ds.w	1
+	usr_hole	ds.w	2		; 2 cells
+	usr_brkey	ds.w	1
+	usr_braccevt	ds.w	1
+	usr_braccmail	ds.w	1
+	usr_latest	ds.w	1
+	usr_nextlist	ds.w	1
+	usr_forth	ds.w	1
+	usr_pkgmia	ds.w	1
+	usr_e0		ds.w	1
+	usr_dps		ds.w	3		; 3 cells
+	usr_pkgerr	ds.w	1
+	usr_wids	ds.w	8		; 8 cells
+	usr_emit	ds.w	1
+	usr_key		ds.w	1
+	usr_type	ds.w	1
+	usr_pause	ds.w	1
+	usr_runtask	ds.w	1
+	usr_ekey	ds.w	1
+	usr_pw		ds.w	1
+	usr_tickbuffer	ds.w	1
+	usr_current	ds.w	1
+	usr_sorder	ds.w	9		; 9 cells
+	usr_curns	ds.w	1
+	usr_curds	ds.w	1
+	usr_numbufs	ds.b	1		; 1 char only
+
+	pertask_start	ds.b	1		; dummy, gives start of per
+						; task area
+}
+
+; Section B are contained in #INIT with initial values copied from UINIT,
+; and are PER TASK
+
+defvars 0 {
+	usr_link	ds.w	1		; must be first
+	usr_gbounds	ds.b	1		; 1 char only
+	usr_base	ds.w	1
+	usr_s0		ds.w	1
+	usr_r0		ds.w	1
+
+; Section C are initialised by COLD and are PER TASK
+
+	usr_coords	ds.w	2		; 2 cells
+	usr_handler	ds.w	1
+	usr_abortq	ds.w	2		; 2 cells (caddr & count)
+	usr_lp		ds.w	1
+	usr_ticksp	ds.w	1
+
+	pertask_size	ds.b	1		; dummy, gives size of per
+						; task area
+}
+
+defc	usr_initsize	= pertask_start-userst+usr_coords
+
+; Section D are initialised by COLD and are GLOBAL
+
+defvars pertask_start+pertask_size {
+	usr_state	ds.w	1
+	usr_fastcomp	ds.b	1		; 1 char only
+	usr_hp		ds.w	1
+	usr_numtasks	ds.w	1
+	usr_scratch	ds.w	1		; used in GELLIPSE & GPATTERN
+	usr_inaccept	ds.b	1
+
+	userend		ds.b	1		; dummy, gives end of user area
+}
+

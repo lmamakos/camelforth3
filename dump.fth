@@ -1,0 +1,1 @@
+CR .( Loading DUMP tool...)\ DUMP programming tool: DUMP  ( addr n -- )   BASE @ >R HEX SWAP   BEGIN  OVER 0>  WHILE  CR DUP 0 <# # # # # #> TYPE SPACE     16 FOR  DUP C@ 0 <# # # #> TYPE SPACE 1+  STEP     SWAP 16 - SWAP   REPEAT 2DROP R> BASE ! ;
