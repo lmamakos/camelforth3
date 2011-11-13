@@ -1,0 +1,26 @@
+if WORDSET_ZSTRING
+
+; ======================================================================
+; CamelForth: Null-terminated string handling (system-dependent words)
+; System: Sprinter
+; ======================================================================
+
+
+; This could easily be defined in terms of EMIT if your system doesn't
+; have a suitable call, as we do with the Sprinter.
+
+;Z 0TYPE        c-addr --       Type null-terminated string
+    head ZTYPE,5,"0TYPE",docode,0,ztypn-ztypf
+.ztypf  ld      a,(bc)  ; get next char
+        and     a
+        jr      z,ztypeend
+        include "charout.frg"
+        inc     bc
+        jr      ztypf
+.ztypeend
+        pop bc          ; get new TOS
+.ztypn
+        next
+
+
+endif ; WORDSET_ZSTRING

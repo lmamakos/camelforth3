@@ -1,0 +1,42 @@
+File/block Conversion Utilities
+===============================
+
+It is often very useful to convert between file and block source formats.
+Although blocks are the most efficient format, files are usually more
+convenient to edit (although a block line editor is also now available).
+
+These utilities allow easy conversion between the two formats. Blocks are
+converted to files by outputting each 64-character block line as a line of
+the file (with trailing blanks removed); files are converted to blocks in the
+reverse manner, with lines over 64 characters in length causing an error.
+
+The utilities can be loaded with:
+    S" BLKFILE.FTH" INCLUDED
+
+Converting Blocks to Files
+--------------------------
+Usually, the word BLKS>FILE is most convenient; this saves a range of blocks
+to a new file. For example:
+
+    S" newfile.fth" 5 10 BLKS>FILE
+
+saves blocks 5 thru 10 to a file named newfile.fth.
+
+If you have an already-open file, you can supply its file ID and append one
+or more blocks to it (this leaves the file open). For example, if the word
+"myfile" returns the fileid of a file open for writing, use:
+
+    myfile 17 BLK>>
+    myfile 25 28 BLKS>>
+
+to append blocks 17, 25, 26, 27 and 28 to the file.
+
+Converting Files to Blocks
+--------------------------
+Use the word FILE>BLKS to convert a text file into a range of blocks. For
+example:
+
+    S" sourcey.fth" 30 FILE>BLKS
+
+converts the text file sourcey.fth to blocks, starting with block number 30.
+

@@ -1,0 +1,12 @@
+; ======================================================================
+; CamelForth: User Vars Initial Values: Per-task, system-dependent
+; System: ZX Spectrum (generic 48K+)
+; ======================================================================
+
+
+; In this file, define the initial values of any extra per-task
+; user-variables you have defined, in the same order as in the
+; ipertask.dep file.
+
+
+; Nothing for the Speccy

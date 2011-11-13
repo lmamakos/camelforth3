@@ -1,0 +1,29 @@
+; ======================================================================
+; CamelForth: Base System: Finalisation
+; ======================================================================
+
+
+; Macro to set up user variables LATEST and LASTENV appropriately
+
+endforth
+
+if !region0_dp
+        defc    region0_dp = cforigin + ASMPC
+endif
+if !region0_end
+        defc    region0_end = $ffff
+endif
+
+if !region1_dp
+        defc    region1_dp = cforigin + ASMPC
+endif
+if !region1_end
+        defc    region1_end = $ffff
+endif
+
+if !region2_dp
+        defc    region2_dp = cforigin + ASMPC
+endif
+if !region2_end
+        defc    region2_end = $ffff
+endif

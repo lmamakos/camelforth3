@@ -1,0 +1,27 @@
+; ======================================================================
+; CamelForth: Base System: Exception handling (low-level words)
+; ======================================================================
+
+
+;Z HANDLER    -- addr
+    nohead HANDLER,docode
+        push bc
+        push iy
+        pop hl
+        ld bc,usr_handler
+        add hl,bc
+        ld b,h
+        ld c,l
+        next
+
+;Z ABORT"S    -- addr
+    head ABORTQS,7,"ABORT"&$22&"S",docode,0,abrtqn-abrtqf
+.abrtqf push bc
+        push iy
+        pop hl
+        ld bc,usr_abortq
+        add hl,bc
+        ld b,h
+        ld c,l
+.abrtqn
+        next

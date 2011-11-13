@@ -1,0 +1,34 @@
+; ======================================================================
+; CamelForth: User Vars: Global, initialised, system-dependent
+; System: Z88
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; shared between all tasks and initialised to a specific value.
+
+; Don't forget to add the initialisation values in the same order to
+; the initsgbl.dep file!
+
+
+defvars usr_idepglobal {
+
+; List your user variables here
+
+        usr_quit        ds.w    1
+        usr_draw        ds.w    1
+        usr_esc         ds.w    1
+        usr_hole        ds.w    2               ; 2 cells
+;if Z88_PACKAGES
+        usr_pkgmia      ds.w    1
+        usr_pkgerr      ds.w    1
+;endif
+;if Z88_WINDOWS
+        usr_pw          ds.w    1
+;endif
+
+; Don't modify beyond here
+
+        pertask_start   ds.b    1               ; dummy, gives start of per
+                                                ; task area
+}

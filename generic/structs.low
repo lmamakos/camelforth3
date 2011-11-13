@@ -1,0 +1,220 @@
+; ======================================================================
+; CamelForth: Base System: Control Structures (low-level words)
+; ======================================================================
+
+
+;C EXIT     --      exit a colon definition
+    head EXIT,4,"EXIT",docode,0,0
+        ld e,(ix+0)    ; pop old IP from ret stk
+        inc ix
+        ld d,(ix+0)
+        inc ix
+        innext          ; inline NEXT for speed
+
+;Z NOOP         --      do nothing
+   head NOOP,4,"NOOP",docode,1,0
+        next
+
+;C BEGIN    -- adrs        target for bwd. branch
+;   HERE ; IMMEDIATE
+    head BEGIN,5,"BEGIN",docode,1,0
+        jp HERE
+
+;C WHILE    -- adrs         branch for WHILE loop
+;   POSTPONE IF ; IMMEDIATE
+    head WHILE,5,"WHILE",docode,1,0
+        jp IF
+
+;Z >L   x --   L: -- x        move to leave stack
+;   CELL LP +!  LP @ ! ;      (L stack grows up)
+    nohead TOL,docode
+        ld l,(iy+usr_lp)
+        ld h,(iy+usr_lp+1)
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        inc hl
+        ld (iy+usr_lp),l
+        ld (iy+usr_lp+1),h
+        pop bc
+        next
+
+;Z L>   -- x   L: x --      move from leave stack
+;   LP @ @  CELL NEGATE LP +! ;
+    nohead LFROM,docode
+        push bc
+        ld l,(iy+usr_lp)
+        ld h,(iy+usr_lp+1)
+        dec hl
+        ld b,(hl)
+        dec hl
+        ld c,(hl)
+        ld (iy+usr_lp),l
+        ld (iy+usr_lp+1),h
+        next
+
+if WORDSET_FASTCODE
+;Z (STEP)       ( R: uN uN-1..u1 u0 -- )
+; This is the inline code version
+.brnexts
+        ld l,(ix+0)
+        ld h,(ix+1)
+        dec hl
+        ld (ix+0),l
+        ld (ix+1),h
+        ld a,h
+        or l
+.bnxtj1 jp nz,0         ; this gets patched to the loop address
+        inc ix
+        inc ix
+.brnextn
+endif ; WORDSET_FASTCODE
+
+;Z (STEP)
+; This is the standard colon definition version
+    nohead BRSTEP,docode
+        ld l,(ix+0)
+        ld h,(ix+1)
+        dec hl
+        ld a,h
+        or l
+        jr z,BRNXT1
+        ld (ix+0),l
+        ld (ix+1),h
+        ex de,hl
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE=inline branch value
+        next
+.BRNXT1 inc ix                  ; discard loop value
+        inc ix
+        inc de                  ; skip inline branch
+        inc de
+        next
+
+
+;Z branch   --                  branch always
+    nohead BRANCH,docode
+.dobranch ld a,(de)     ; get inline value => IP
+        ld l,a
+        inc de
+        ld a,(de)
+        ld h,a
+        nexthl
+
+;Z ?branch   x --              branch if TOS zero
+    nohead QBRANCH,docode
+        ld a,b
+        or c            ; test old TOS
+        pop bc          ; pop new TOS
+        jr z,dobranch   ; if old TOS=0, branch
+        inc de          ; else skip inline value
+        inc de
+        next
+
+;Z (do)    n1|u1 n2|u2 --  R: -- sys1 sys2
+;Z                          run-time code for DO
+; '83 and ANSI standard loops terminate when the
+; boundary of limit-1 and limit is crossed, in
+; either direction.  This can be conveniently
+; implemented by making the limit 8000h, so that
+; arithmetic overflow logic can detect crossing.
+; I learned this trick from Laxen & Perry F83.
+; fudge factor = 8000h-limit, to be added to
+; the start value.
+    nohead XDO,docode
+        ex de,hl
+        ex (sp),hl   ; IP on stack, limit in HL
+        ex de,hl
+        ld hl,$8000
+        or a
+        sbc hl,de    ; 8000-limit in HL
+        dec ix       ; push this fudge factor
+        ld (ix+0),h  ;    onto return stack
+        dec ix       ;    for later use by 'I'
+        ld (ix+0),l
+        add hl,bc    ; add fudge to start value
+        dec ix       ; push adjusted start value
+        ld (ix+0),h  ;    onto return stack
+        dec ix       ;    as the loop index.
+        ld (ix+0),l
+        pop de       ; restore the saved IP
+        pop bc       ; pop new TOS
+        next
+
+;Z (loop)   R: sys1 sys2 --  | sys1 sys2
+;Z                        run-time code for LOOP
+; Add 1 to the loop index.  If loop terminates,
+; clean up the return stack and skip the branch.
+; Else take the inline branch.  Note that LOOP
+; terminates when index=8000h.
+    nohead XLOOP,docode
+        exx
+        ld bc,1
+.looptst ld l,(ix+0)  ; get the loop index
+        ld h,(ix+1)
+        or a
+        adc hl,bc    ; increment w/overflow test
+        jp pe,loopterm  ; overflow=loop done
+        ; continue the loop
+        ld (ix+0),l  ; save the updated index
+        ld (ix+1),h
+        exx
+        jr dobranch  ; take the inline branch
+.loopterm ; terminate the loop
+        ld bc,4      ; discard the loop info
+        add ix,bc
+        exx
+        inc de       ; skip the inline branch
+        inc de
+        next
+
+;Z (+loop)   n --   R: sys1 sys2 --  | sys1 sys2
+;Z                        run-time code for +LOOP
+; Add n to the loop index.  If loop terminates,
+; clean up the return stack and skip the branch.
+; Else take the inline branch.
+    nohead XPLUSLOOP,docode
+        pop hl      ; this will be the new TOS
+        push bc
+        ld b,h
+        ld c,l
+        exx
+        pop bc      ; old TOS = loop increment
+        jr looptst
+
+;C I        -- n   R: sys1 sys2 -- sys1 sys2
+;C                  get the innermost loop index
+    head II,1,"I",docode,0,0
+        push bc     ; push old TOS
+        ld l,(ix+0) ; get current loop index
+        ld h,(ix+1)
+        ld c,(ix+2) ; get fudge factor
+        ld b,(ix+3)
+        or a
+        sbc hl,bc   ; subtract fudge factor,
+        ld b,h      ;   returning true index
+        ld c,l
+        next
+
+;C J        -- n   R: 4*sys -- 4*sys
+;C                  get the second loop index
+    head JJ,1,"J",docode,0,0
+        push bc     ; push old TOS
+        ld l,(ix+4) ; get current loop index
+        ld h,(ix+5)
+        ld c,(ix+6) ; get fudge factor
+        ld b,(ix+7)
+        or a
+        sbc hl,bc   ; subtract fudge factor,
+        ld b,h      ;   returning true index
+        ld c,l
+        next
+
+;C UNLOOP   --   R: sys1 sys2 --  drop loop parms
+    head UNLOOP,6,"UNLOOP",docode,0,0
+        inc ix
+        inc ix
+        inc ix
+        inc ix
+        next

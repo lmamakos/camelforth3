@@ -1,0 +1,23 @@
+; ======================================================================
+; CamelForth: User Vars: Global, initialised, system-dependent
+; System: Sprinter
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; shared between all tasks and initialised to a specific value.
+
+; Don't forget to add the initialisation values in the same order to
+; the initsgbl.dep file!
+
+
+defvars usr_idepglobal {
+
+; List your user variables here
+
+
+; Don't modify beyond here
+
+        pertask_start   ds.b    1               ; dummy, gives start of per
+                                                ; task area
+}

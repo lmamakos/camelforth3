@@ -1,0 +1,30 @@
+CamelForth Notes
+================
+
+* Add case-insensitivity build option
+* Make S" interpretive even without file stuff (?)
+* Add double-number "point" interpretation
+* Allow unlimited wordlists? (linked-list)
+
+Z88
+---
+Add tiny text to appgen with TINY[ or SAFE modifier. Works by searching table
+for tiny token (aborts if none) and places this before and after command
+name
+
+Sprinter
+--------
+* Implement graphics modes
+* Implement graphics wordset
+* Implement SAVE-SYSTEM
+
++3
+--
+* Fix RIC problem
+
+Other possible ports
+--------------------
+* ZXATASP
+* CP/M
+* TRS80 Model III (TRSDOS 1.3)
+

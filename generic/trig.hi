@@ -1,0 +1,55 @@
+if WORDSET_TRIG
+
+; ======================================================================
+; CamelForth: Trigonometric functions (high-level words)
+; ======================================================================
+
+
+;Z sines        -- a-addr       table of sines (hidden)
+;   CREATE sines .. , .... ;
+    nohead sines,docreate
+        defw 0000,0175,0349,0523,0698,0872,1045
+        defw 1219,1392,1564,1736,1908,2079,2250
+        defw 2419,2588,2756,2924,3090,3256,3420
+        defw 3548,3746,3907,4067,4226,4384,4540
+        defw 4695,4848,5000,5150,5229,5446,5592
+        defw 5736,5878,6018,6157,6293,6428,6561
+        defw 6691,6820,6947,7071,7193,7313,7431
+        defw 7547,7660,7771,7880,7986,8090,8191
+        defw 8290,8387,8480,8572,8660,8746,8829
+        defw 8910,8988,9063,9135,9205,9272,9336
+        defw 9397,9455,9511,9563,9613,9659,9703
+        defw 9744,9781,9816,9848,9877,9903,9926
+        defw 9956,9962,9976,9986,9994,9998,10000
+
+;Z SIN          angle -- sin*10000
+;   ABS 90 /MOD
+;   TUCK 1 AND IF  90 SWAP -  THEN
+;   CELLS sines + @
+;   SWAP 2 AND IF  NEGATE  THEN ;
+    head SIN,3,"SIN",docolon,0,0
+        defw ABS,LIT,90,SLASHMOD
+        defw TUCK,ONE,AND,QBRANCH,sin1
+        defw LIT,90,SWOP,MINUS
+.sin1   defw CELLS,sines,PLUS,FETCH
+        defw SWOP,LIT,2,AND,QBRANCH,sin2
+        defw NEGATE
+.sin2   defw EXIT
+
+;Z COS          angle -- cos*10000
+;   90 + SIN ;
+    head COS,3,"COS",docolon,0,0
+        defw LIT,90,PLUS,SIN,EXIT
+
+;Z SIN*         n angle -- n*sin(angle)
+;   SIN 10000 */ ;
+    head SINSTAR,4,"SIN*",docolon,0,0
+        defw SIN,LIT,10000,STARSLASH,EXIT
+
+;Z COS*         n angle -- n*cos(angle)
+;   COS 10000 */ ;
+    head COSSTAR,4,"COS*",docolon,0,0
+        defw COS,LIT,10000,STARSLASH,EXIT
+
+
+endif ; WORDSET_TRIG

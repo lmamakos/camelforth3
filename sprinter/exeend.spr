@@ -1,0 +1,8 @@
+; ======================================================================
+; CamelForth: EXE end (Sprinter-specific)
+; ======================================================================
+
+.exeimagesize
+        defw    0       ; the size of the extra EXE image
+.exeend
+                        ; the end marker for the executable image

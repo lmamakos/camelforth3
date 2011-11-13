@@ -1,0 +1,142 @@
+; ======================================================================
+; CamelForth: Base System: Arithmetic & logic (high-level words)
+; ======================================================================
+
+
+;C S>D    n -- d          single -> double prec.
+;   DUP 0< ;
+    head STOD,3,"S>D",docolon,0,0
+        defw DUP,ZEROLESS,EXIT
+
+;C ABS     n1 -- +n2     absolute value
+;   DUP ?NEGATE ;
+    head ABS,3,"ABS",docolon,0,0
+        defw DUP,QNEGATE,EXIT
+
+;X DNEGATE   d1 -- d2     negate double precision
+;   SWAP INVERT SWAP INVERT 1 M+ ;
+    head DNEGATE,7,"DNEGATE",docolon,0,0
+        defw SWOP,INVERT,SWOP,INVERT,ONE,MPLUS
+        defw EXIT
+
+;Z ?DNEGATE  d1 n -- d2   negate d1 if n negative
+;   0< IF DNEGATE THEN ;       ...a common factor
+    nohead QDNEGATE,docolon
+        defw ZEROLESS,QBRANCH,DNEG1,DNEGATE
+.DNEG1  defw EXIT
+
+;X DABS     d1 -- +d2    absolute value dbl.prec.
+;   DUP ?DNEGATE ;
+    head DABS,4,"DABS",docolon,0,0
+        defw DUP,QDNEGATE,EXIT
+
+;C M*     n1 n2 -- d    signed 16*16->32 multiply
+;   2DUP XOR >R        carries sign of the result
+;   SWAP ABS SWAP ABS UM*
+;   R> ?DNEGATE ;
+    head MSTAR,2,"M*",docolon,0,0
+        defw TWODUP,XOR,TOR
+        defw SWOP,ABS,SWOP,ABS,UMSTAR
+        defw RFROM,QDNEGATE,EXIT
+
+;C SM/REM   d1 n1 -- n2 n3   symmetric signed div
+;   2DUP XOR >R              sign of quotient
+;   OVER >R                  sign of remainder
+;   ABS >R DABS R> UM/MOD
+;   SWAP R> ?NEGATE
+;   SWAP R> ?NEGATE ;
+; Ref. dpANS-6 section 3.2.2.1.
+    head SMSLASHREM,6,"SM/REM",docolon,0,0
+        defw TWODUP,XOR,TOR,OVER,TOR
+        defw ABS,TOR,DABS,RFROM,UMSLASHMOD
+        defw SWOP,RFROM,QNEGATE,SWOP,RFROM,QNEGATE
+        defw EXIT
+
+;C FM/MOD   d1 n1 -- n2 n3   floored signed div'n
+;   DUP >R              save divisor
+;   SM/REM
+;   OVER 0<> OVER 0< AND
+;   IF           if quotient negative AND remainder not zero
+;       SWAP R> +         add divisor to rem'dr
+;       SWAP 1-           decrement quotient
+;   ELSE R> DROP THEN ;
+; Ref. dpANS-6 section 3.2.2.1.
+    head FMSLASHMOD,6,"FM/MOD",docolon,0,0
+        defw DUP,TOR,SMSLASHREM
+        defw OVER,ZERONOTEQUAL,OVER,ZEROLESS,AND,QBRANCH,FMMOD1
+        defw SWOP,RFROM,PLUS,SWOP,ONEMINUS
+        defw EXIT
+.FMMOD1 defw RFROM,DROP
+.FMMOD2 defw EXIT
+
+;C *      n1 n2 -- n3       signed multiply
+;   M* DROP ;
+    head STAR,1,"*",docolon,0,0
+        defw MSTAR,DROP,EXIT
+
+;C /MOD   n1 n2 -- n3 n4    signed divide/rem'dr
+;   >R S>D R> FM/MOD ;
+    head SLASHMOD,4,"/MOD",docolon,0,0
+        defw TOR,STOD,RFROM,FMSLASHMOD,EXIT
+
+;C /      n1 n2 -- n3       signed divide
+;   /MOD nip ;
+    head SLASH,1,"/",docolon,0,0
+        defw SLASHMOD,NIP,EXIT
+
+;C MOD    n1 n2 -- n3       signed remainder
+;   /MOD DROP ;
+    head MOD,3,"MOD",docolon,0,0
+        defw SLASHMOD,DROP,EXIT
+
+;C */MOD  n1 n2 n3 -- n4 n5    n1*n2/n3, rem&quot
+;   >R M* R> FM/MOD ;
+    head SSMOD,5,"*/MOD",docolon,0,0
+        defw TOR,MSTAR,RFROM,FMSLASHMOD,EXIT
+
+;C */     n1 n2 n3 -- n4        n1*n2/n3
+;   */MOD nip ;
+    head STARSLASH,2,"*/",docolon,0,0
+        defw SSMOD,NIP,EXIT
+
+;C MAX    n1 n2 -- n3       signed maximum
+;   2DUP < IF SWAP THEN DROP ;
+    head MAX,3,"MAX",docolon,0,0
+        defw TWODUP,LESS,QBRANCH,MAX1,SWOP
+.MAX1   defw DROP,EXIT
+
+;C MIN    n1 n2 -- n3       signed minimum
+;   2DUP > IF SWAP THEN DROP ;
+    head MIN,3,"MIN",docolon,0,0
+        defw TWODUP,GREATER,QBRANCH,MIN1,SWOP
+.MIN1   defw DROP,EXIT
+
+;Z UMIN     u1 u2 -- u      unsigned minimum
+;   2DUP U> IF SWAP THEN DROP ;
+    head UMIN,4,"UMIN",docolon,0,0
+        defw TWODUP,UGREATER,QBRANCH,UMIN1,SWOP
+.UMIN1  defw DROP,EXIT
+
+;Z UMAX    u1 u2 -- u       unsigned maximum
+;   2DUP U< IF SWAP THEN DROP ;
+    head UMAX,4,"UMAX",docolon,0,0
+        defw TWODUP,ULESS,QBRANCH,UMAX1,SWOP
+.UMAX1  defw DROP,EXIT
+
+;X WITHIN   n1|u1 n2|u2 n3|u3 -- f   n2<=n1<n3?
+;  OVER - >R - R> U< ;          per ANS document
+    head WITHIN,6,"WITHIN",docolon,0,0
+        defw OVER,MINUS,TOR,MINUS,RFROM,ULESS,EXIT
+
+;Z UD/MOD   ud1 u2 -- u3 ud4   32/16->32 divide
+;   >R 0 R@ UM/MOD  ROT ROT R> UM/MOD ROT ;
+    head UDSLASHMOD,6,"UD/MOD",docolon,0,0
+        defw TOR,ZERO,RFETCH,UMSLASHMOD,ROT,ROT
+        defw RFROM,UMSLASHMOD,ROT,EXIT
+
+;Z UD*      ud1 d2 -- ud3      32*16->32 multiply
+;   DUP >R UM* DROP  SWAP R> UM* ROT + ;
+    head UDSTAR,3,"UD*",docolon,0,0
+        defw DUP,TOR,UMSTAR,DROP
+        defw SWOP,RFROM,UMSTAR,ROT,PLUS,EXIT
+

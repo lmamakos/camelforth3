@@ -1,0 +1,405 @@
+; ======================================================================
+; CamelForth: Base System: Input/Output (system-dependent words)
+; System: ZX Spectrum (generic 48K+)
+; ======================================================================
+
+
+; NB: If your system has a non-ASCII character set (eg ZX81), then the
+; definitions in this file should include a conversion between the
+; native set and ASCII where appropriate.
+
+
+; ======================================================================
+; CR    : this should cause a new line of output to be started
+;         and is usually achieved by EMITing a CR and/or LF character 
+; ======================================================================
+
+;C CR      --               output newline
+;   0D EMIT ;
+    head CRR,2,"CR",docolon,0,0
+        defw LIT,$0d,EMIT,EXIT
+
+
+; ======================================================================
+; CINIT : this should clear the standard output device
+; ======================================================================
+
+;Z CINIT --         initialise the console window
+    head CINIT,5,"CINIT",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        push    bc
+        ld      iy,ERR_NR
+        call    $0d6b           ; CLS
+        ld      a,2
+        call    $1601           ; use stream 2 (screen)
+        pop     bc
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+
+; ======================================================================
+; EKEYS : this should wait for a single keyboard "event", returning as
+;         TOS (in BC). The event code should be 0-255 for standard keys
+;         (including ASCII codes) and 256+ for other keycodes and events
+; EKEYM : only required if WORDSET_MULTI is defined, should do the same
+;         as EKEYS but regularly allow other tasks to run by executing
+;         PAUSE (every 10ms is suggested). If this can't be done on your
+;         system, just define as EKEYS, like this:
+;               nohead EKEYM,docode
+;                       jp EKEYS
+; ======================================================================
+
+;Z EKEYS            -- u    get event code from standard input (single version)
+    nohead EKEYS,docode
+        push    bc              ; move TOS to 2OS
+        push    iy
+        ld      iy,ERR_NR
+.ekeys_wait
+        bit     5,(iy+FLAGS-ERR_NR)
+        jr      z,ekeys_wait    ; wait for a code
+        ld      c,(iy+LAST_K-ERR_NR)    ; get the key
+        res     5,(iy+FLAGS-ERR_NR)     ; flag we've taken it
+        ld      b,0             ; always a key, never an "event"
+        pop     iy
+        next
+
+
+if WORDSET_MULTI
+
+;Z EKEYM            -- u    get event code from standard input (multi version)
+    nohead EKEYM,docolon
+        defw    PAUSE           ; allow other tasks to run
+        defw    ekeym_test
+.ekeym_test
+        push    iy
+        ld      iy,ERR_NR
+        ei                      ; just in case...
+        halt                    ; wait for 1/50th second (1 interrupt)
+        bit     5,(iy+FLAGS-ERR_NR)
+        jr      nz,ekeym_gotcode
+        pop     iy
+        ld      de,EKEYM
+        next                    ; restart word if no key yet
+.ekeym_gotcode
+        ld      c,(iy+LAST_K-ERR_NR)    ; get the key
+        res     5,(iy+FLAGS-ERR_NR)     ; flag we've taken it
+        ld      b,0             ; always a key, never an "event"
+        pop     iy
+        jp      EXIT            ; exit the colon definition
+
+endif ; WORDSET_MULTI
+
+
+; ======================================================================
+; CEMIT :       emit a character to standard output
+; CTYPE :       type a string to standard output
+; ACCEPT :      accept a string from standard input
+;
+; Instead of redefining any of these, you can simply supply a code
+; fragment in the file "charout.frg" which emits the character in A,
+; and define the following constants used by the definition of ACCEPT.
+;
+; Any of the in_char_ constants can be set to a value which can't be
+; returned by EKEYS if you don't wish to have their actions supported;
+; however, the non-destructive cursor movements must be supported and
+; should work across lines (ie moving left at the start of one line
+; should move the cursor to the end of the previous line). If this isn't
+; feasible on your system (unlikely, as your "charout.frg" could be
+; made more intelligent to deal with such cases), you'll have to
+; redefine ACCEPT.
+; 
+; If your system doesn't have a hardware cursor (or you don't want
+; it on permanently) you can add support in the following files:
+;   cursshow.frg        ; shows cursor at current char position
+;   hideshow.frg        ; hides cursor
+; You should also ensure "SOFTWARE_CURSOR" is defined below.
+; ======================================================================
+
+        define SOFTWARE_CURSOR          ; we are using software cursors
+        
+        defc    in_char_del = 12        ; delete backwards event code
+        defc    in_char_cr = 13         ; RETURN/ENTER event code
+        defc    in_char_left = 8        ; cursor left event code
+        defc    in_char_right = 9       ; cursor right event code
+        defc    in_char_home = 11       ; cursor home event code (up on Speccy)
+        defc    in_char_end = 10        ; cursor end event code (down on Speccy)
+        defc    in_char_preempt = $ffff ; pre-emption event code:
+                                        ; (ACC_MAIL) is executed for this
+        defc    out_char_left = 8       ; non-destructive move cursor left
+        defc    out_char_right = 9      ; non-destructive move cursor right
+
+
+;Z CEMIT     c --    output character to standard output
+    head CEMIT,5,"CEMIT",docode,0,cemtn-cemtf
+.cemtf  ld a,c          ; A=TOS
+        pop bc          ; get new TOS
+        include "charout.frg"
+.cemtn
+        next
+
+;Z CTYPE     c-addr +n --       type line to console
+    head CTYPE,5,"CTYPE",docode,0,ctypen-ctypef
+.ctypef pop hl          ; HL=address
+        jr ctyp2
+.ctyp1  ld a,(hl)       ; get next char
+        inc hl
+        include "charout.frg"
+        dec bc
+.ctyp2  ld a,b
+        or c
+        jr nz,ctyp1
+        pop bc          ; get new TOS
+.ctypen
+        next
+
+;Z ACCEPT       caddr +n|-n -- +n'      Get line from terminal
+;   INACC? C@ ROT ROT 1 INACC? C!       If n<0, uses current contents of buffer
+;   DUP 0< IF  NEGATE 2DUP -TRAILING TUCK TYPE
+;          ELSE  0  THEN  ROT OVER      (S: maxlen curlen addr pos )
+;   (ACC_MAIL)
+;   PENDING-CHAR @ DUP 0<  -1 PENDING-CHAR !
+; if DROP
+;   BEGIN  EKEY
+; then
+;          DUP 13 <>
+;   WHILE  DUP 31 U> OVER 127 U< AND
+;          IF  >R 2OVER U>
+;              IF  R@ CEMIT
+;                  DUP 2OVER ROT TUCK + DUP 1+ 2SWAP - CMOVE>
+;                  2DUP + R> SWAP C!
+;                  1+ ROT 1+
+;                  2DUP SWAP - ?DUP
+;                  IF  DUP >R 2OVER + R@ TYPE R> 8 MEMIT  THEN
+;                  ROT ROT
+;              ELSE  R> DROP  THEN
+;          ELSE  2DUP 8 = SWAP 0> AND
+;                IF  DROP DUP 2OVER ROT TUCK + DUP 1- 2SWAP - CMOVE
+;                    1- ROT 1-
+;                    2DUP SWAP - ?DUP
+;                    IF  DUP >R 2OVER + R@ TYPE R> 8 MEMIT  THEN
+;                    ROT ROT
+;                ELSE  DUP 508 =
+;                IF  DROP DUP IF  1- 8 CEMIT  THEN  
+;                ELSE  DUP 509 =
+;                IF  DROP 2OVER NIP OVER U> IF  1+ 9 CEMIT  THEN
+;                ELSE  DUP 500 =
+;                IF  DROP 8 MEMIT 0
+;                ELSE  DUP 501 =
+;                IF  DROP >R OVER DUP R> - 9 MEMIT
+;                ELSE  DUP 256 =
+;                IF  DROP (ACC_MAIL)
+;                ELSE  0 INACCEPT C! (ACC_EVT) 1 INACCEPT C!
+;                THEN THEN THEN THEN THEN
+;          THEN
+;   REPEAT  SWAP INACCEPT C!
+;   2DROP DROP NIP DUP R> - 9 MEMIT ;   ; move cursor to end of input
+    head ACCEPT,6,"ACCEPT",docolon,0,0
+        defw INACCEPT,CFETCH,ROT,ROT
+        defw DUP,ZEROLESS,QBRANCH,cacc1
+        defw NEGATE,TWODUP,MINUSTRAILING,TUCK,TYPE,BRANCH,cacc2
+.cacc1  defw ZERO
+.cacc2  defw ROT,OVER,BRACCMAIL
+        defw PENDINGCHAR,FETCH,DUP,ZEROLESS,MINUSONE,PENDINGCHAR,STORE
+        defw QBRANCH,caccA,DROP
+.cacc335 defw ONE,INACCEPT,CSTORE
+if SOFTWARE_CURSOR
+        defw scurs1
+.scurs1
+        include "cursshow.frg"  ; show the software cursor if necessary
+        ld de,caccA
+        jp EKEY
+endif
+.cacc34 defw EKEY
+.caccA  defw caccA2
+.caccA2
+if SOFTWARE_CURSOR
+        include "curshide.frg"  ; hide the software cursor if necessary
+endif
+        ld a,b
+        and a
+        ld a,c
+        jr nz,cacoth
+        cp in_char_cr
+        jp z,cacend             ; out of loop if CR
+        cp 32
+        jr c,cacoth
+        cp 128
+        jr nc,cacoth            ; by this stage, 32<=char=<127
+        pop bc
+        pop hl
+        exx
+        pop bc
+        pop hl
+        push hl
+        push bc
+        and a
+        sbc hl,bc
+        exx
+        push hl
+        jr z,cacclp             ; do nothing if maxlen=curlen
+        pop hl
+        pop de
+        inc de
+        push de
+        push hl
+        inc bc
+        push bc                 ; S: maxlen curlen+1 addr pos+1
+        add hl,bc
+        dec hl                  ; HL=addr+pos
+        ex de,hl
+        and a
+        sbc hl,bc
+        ex de,hl                ; DE=curlen-pos
+        push de
+.inschr ld c,(hl)               ; get next char to move up
+        ld (hl),a               ; insert a character and emit it
+        include "charout.frg"
+        inc hl
+        ld a,d
+        or e
+        jr z,endins
+        dec de
+        ld a,c
+        jr inschr
+.endins pop hl
+.enddel ld c,out_char_left
+        call memit              ; move cursor back to required position
+.cacpop pop bc                  ; BC=TOS again
+.cacclp
+if SOFTWARE_CURSOR
+        include "cursshow.frg"
+endif
+        ld de,caccA
+        jp EKEY                 ; next key and loop back
+.cacdel pop bc
+        ld a,b
+        or c
+        jr z,cacclp             ; do nothing if pos=0
+        pop hl
+        pop de
+        dec de
+        push de
+        push hl
+        dec bc
+        push bc                 ; S: maxlen curlen-1 addr pos-1
+        add hl,bc
+        inc hl                  ; HL=addr+pos
+        ex de,hl
+        and a
+        sbc hl,bc
+        ex de,hl                ; DE=curlen-pos
+        push de
+        ld a,out_char_left      ; go back 1 pos
+.dellp          
+        include "charout.frg"   ; emit char
+        ld a,d
+        or e
+        jr z,findel
+        dec de
+        ld a,(hl)
+        dec hl
+        ld (hl),a               ; move char back
+        inc hl
+        inc hl
+        jr dellp
+.findel ld a,' '
+        include "charout.frg"   ; emit a space to erase final character
+        pop hl
+        inc hl
+        jr enddel
+.cacoth ld hl,in_char_del
+        and a
+        sbc hl,bc
+        jr z,cacdel
+        ld hl,in_char_left
+        and a
+        sbc hl,bc
+        jr z,cac508
+        ld hl,in_char_right
+        and a
+        sbc hl,bc
+        jr z,cac509
+        ld hl,in_char_home
+        and a
+        sbc hl,bc
+        jr z,cac500
+        ld hl,in_char_end
+        and a
+        sbc hl,bc
+        jr z,cac501
+        ld hl,in_char_preempt
+        and a
+        sbc hl,bc
+        jr nz,cacevt
+.cac256 pop bc
+        ld de,cacc34
+        jp BRACCMAIL            ; DROP (ACC_MAIL)
+.cac501 pop bc                  ; BC=pos
+        pop de                  ; DE=addr
+        pop hl                  ; HL=curlen
+        push hl
+        push de
+        push hl                 ; S: maxlen curlen addr curlen
+        and a
+        sbc hl,bc
+        ld c,out_char_right
+        call memit              ; move cursor right
+        jr cacpop
+.cac500 pop hl
+        ld c,out_char_left
+        call memit              ; move cursor left
+        ld bc,0
+        jp cacclp
+.cac508 pop bc
+        ld a,b
+        or c
+        jp z,cacclp
+        dec bc
+        ld a,8
+        include "charout.frg"
+        jp cacclp
+.cac509 pop bc                  ; BC=pos
+        pop de                  ; DE=addr
+        pop hl                  ; HL=curlen
+        push hl
+        push de
+        and a
+        sbc hl,bc
+        jr c,dcaclp
+        jr z,dcaclp
+        inc bc
+        ld a,out_char_right
+        include "charout.frg"
+.dcaclp jp cacclp
+.cacevt xor a
+        ld (usr_inaccept),a     
+        ld de,cacc335
+        jp BRACCEVT             ; (ACC_EVT) and loop back
+.cacend pop bc                  ; BC=pos
+        pop af
+        pop hl                  ; HL=curlen
+        pop af
+        push hl
+        and a
+        sbc hl,bc               ; HL=curlen-pos
+        ld c,out_char_right
+        call memit              ; get to end of line
+        pop bc                  ; BC=curlen
+        pop hl                  ; L=original INACCEPT
+        ld a,l
+        ld (usr_inaccept),a     ; reset INACCEPT
+        jp EXIT
+
+; Subroutine to emit HL repetitions of char in C
+
+.memit  ld a,h
+        or l
+        ret z
+        ld a,c
+        include "charout.frg"
+        dec hl
+        jr memit

@@ -1,0 +1,109 @@
+; ======================================================================
+; CamelForth: Directory handling (Sprinter-specific)
+; ======================================================================
+
+
+;Z 0>S          0-addr -- c u   convert null-terminated to string
+    head ZEROTOS,3,"0>S",docode,0,0
+        push    bc
+        ld      h,b
+        ld      l,c
+        ld      bc,-1
+.ztos2  ld      a,(hl)
+        inc     hl
+        inc     bc
+        and     a
+        jr      nz,ztos2
+        next
+
+;Z CURDISK      -- n ior        gets current disk number (0=A, 1=B...)
+    head CURDISK,7,"CURDISK",docode,0,0
+        push    bc
+        push    iy
+        push    ix
+        push    de
+        ld      c,DSS_CURDISK
+        rst     DSS
+        ld      h,0
+        ld      l,a
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        push    hl
+        next
+
+;Z CHDISK       n -- ior        gets current disk number (0=A, 1=B...)
+    head CHDISK,6,"CHDISK",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      a,c
+        ld      c,DSS_CHDISK
+        rst     DSS
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+;Z CURDIR       a -- ior        gets current directory into 256-byte buffer
+    head CURDIR,6,"CURDIR",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      h,b
+        ld      l,c
+        ld      c,DSS_CURDIR
+        rst     DSS
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+;Z CHDIR        a -- ior        sets current directory from null-term string
+    head CHDIR,5,"CHDIR",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      h,b
+        ld      l,c
+        ld      c,DSS_CHDIR
+        rst     DSS
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+;Z MKDIR        a -- ior        creates directory from null-term string
+    head MKDIR,5,"MKDIR",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      h,b
+        ld      l,c
+        ld      c,DSS_MKDIR
+        rst     DSS
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+;Z RMDIR        a -- ior        removes directory from null-term string
+    head RMDIR,5,"RMDIR",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      h,b
+        ld      l,c
+        ld      c,DSS_RMDIR
+        rst     DSS
+        call    setior
+        pop     de
+        pop     ix
+        pop     iy
+        next
+

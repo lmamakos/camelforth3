@@ -1,0 +1,51 @@
+Directories and disks
+=====================
+
+
+Sprinter CamelForth provides the following words to allow the current disk
+or directory to be examined or changed. In all cases, ior is 0 or an error
+code (-(256+DSSerr)).
+
+    CURDISK  ( -- n ior )
+      Gives the current disk n (0=A, 1=B...).
+
+    CURDIR  ( a -- ior )
+      Stores a null-terminated string containing the current directory at a,
+      which must be at least 256 bytes in size.
+
+    CHDISK  ( n -- ior )
+      Changes the current disk to n (0=A, 1=B...).
+
+    CHDIR  ( a -- ior )
+      Changes the current directory to the null-terminated string at a.
+
+    0>S  ( a -- c u )
+      Converts a null-terminated string to the normal Forth string parameters.
+
+    S>0  ( c u -- a )
+      Converts a Forth string to a null-terminated string.
+
+For example, the following will display the current directory:
+
+    CREATE mydir 256 ALLOT
+    mydir CURDIR THROW 0>S TYPE
+
+The following will set the current directory:
+
+    S" \fn" S>0 CHDIR THROW
+
+
+Notes on DSS
+------------
+DSS (v1.55 at least) has some peculiarities which you should be aware of.
+Firstly, whenever you open or create a file (with OPEN-FILE or CREATE-FILE),
+the current directory and disk will be changed to that specified in the
+filename. Secondly, DSS will get VERY CONFUSED INDEED if you start
+accessing files in different directories at the same time. This can cause
+two copies of the file (in different places) to appear, the file may be
+created in the wrong location, or other errors.
+
+You should therefore ensure that whenever you access a file (including doing
+CLOSE-FILE) the current disk and directory are the same as they were
+immediately after the file was opened/created. An example of this is given
+in the COPY.FTH file.

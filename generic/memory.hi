@@ -1,0 +1,36 @@
+; ======================================================================
+; CamelForth: Base System: Memory & Strings (high-level words)
+; ======================================================================
+
+
+;C MOVE    addr1 addr2 u --     smart move
+;             VERSION FOR 1 ADDRESS UNIT = 1 CHAR
+;  >R 2DUP SWAP DUP R@ +     -- ... dst src src+n
+;  WITHIN IF  R> CMOVE>        src <= dst < src+n
+;       ELSE  R> CMOVE  THEN ;          otherwise
+    head MOVE,4,"MOVE",docolon,0,0
+        defw TOR,TWODUP,SWOP,DUP,RFETCH,PLUS
+        defw WITHIN,QBRANCH,MOVE1
+        defw RFROM,CMOVEUP,EXIT
+.MOVE1  defw RFROM,CMOVE
+.MOVE2  defw EXIT
+
+
+;X ERASE        caddr u --
+;   0 FILL ;
+    head ERASE,5,"ERASE",docolon,0,0
+        defw ZERO,FILL,EXIT
+
+
+;X -TRAILING    caddr u1 -- caddr u2    Remove trailing blanks
+;   BEGIN  2DUP 1- CHARS + C@ BL =  OVER 0<> AND
+;   WHILE  1-  REPEAT ;
+    head MINUSTRAILING,9,"-TRAILING",docolon,0,0
+.trail1 defw TWODUP,ONEMINUS,PLUS,CFETCH,BL,EQUAL
+        defw OVER,ZERONOTEQUAL,AND
+        defw QBRANCH,trail2
+        defw ONEMINUS
+        defw BRANCH,trail1
+.trail2 defw EXIT
+
+

@@ -1,0 +1,25 @@
+if WORDSET_FASTCODE
+
+; ======================================================================
+; CamelForth: Fast code compilation (low-level words)
+; ======================================================================
+
+
+;Z (ENDFAST)    --                              Exit fast inline code and
+;                                               continue with colon definition
+; This is a special definition which is executed with a call from inline code
+.BRENDFAST
+        pop de                          ; IP=return address
+        innext                          ; start executing again
+
+
+;Z FAST?   -- flag        return fast code compilation mode (0 or 1)
+   head FASTQ,5,"FAST?",docode,0,0
+        push bc
+        ld a,(usr_fastcomp)
+        ld c,a
+        ld b,0
+        next
+
+
+endif ; WORDSET_FASTCODE

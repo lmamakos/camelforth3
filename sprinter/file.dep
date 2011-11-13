@@ -1,0 +1,440 @@
+if WORDSET_FILE
+
+; ======================================================================
+; CamelForth: ANS File (& Extension) wordsets (system-dependent words)
+; System: Sprinter
+; ======================================================================
+
+
+; WORDSET_ZSTRING is required for this implementation, as we use S>0
+
+; ======================================================================
+; Sprinter Support routines
+; ======================================================================
+
+; Subroutine to set BC=ior value; assumes Fc=0 if no error and A=error
+
+.setior
+        ld      bc,0
+        ret     nc
+        ld      b,$fe
+        neg
+        ld      c,a     ; set ior=-256-A
+        ret
+
+
+; ======================================================================
+; File-access methods
+;   R/O, W/O and R/W return constants for file-access methods,
+;                    used by OPEN-FILE and CREATE-FILE.
+;   BIN modifies one of the above constants to indicate a binary file
+;       (on most systems this does nothing).
+; ======================================================================
+
+;X R/O               -- fam
+;   1 CONSTANT R/O
+    head RSLASHO,3,"R/O",docon,0,0
+        defw 1
+
+;X W/O               -- fam
+;   2 CONSTANT W/O
+    head WSLASHO,3,"W/O",docon,0,0
+        defw 2
+
+;X R/W               -- fam
+;   3 CONSTANT R/W
+    head RSLASHW,3,"R/W",docon,0,0
+        defw 0
+
+;X BIN          fam1 -- fam2
+;   ;
+    head BIN,3,"BIN",docolon,1,0
+        defw EXIT
+
+
+; ======================================================================
+; OPEN-FILE and CREATE-FILE
+;   These open/create a file with the indicated access method, returning
+;   a fileid (normally a filehandle) and error code ior (0=success).
+;   CREATE-FILE should create an empty file if it doesn't already exist.
+; ======================================================================
+
+;X CREATE-FILE  caddr u fam -- fileid ior
+; If file exists, erases it before creating a new one
+; Don't really know whether to use CREATE or CREATE_NEW_FILE
+; or what the attributes are for
+     head CREATEFILE,11,"CREATE-FILE",docolon,0,0
+        defw DROP,STRTONUL,creaf2
+.creaf2 ld      h,b
+        ld      l,c     ; HL=filename
+        ld      a,$20   ; just set archive bit in attributes
+        push    ix      ; save registers
+        push    iy
+        ld      c,DSS_CREATE
+        jr      openf3  ; rest is same as for open file
+
+;X OPEN-FILE    caddr u fam -- fileid ior
+; If file doesn't exist gives error, else opens it
+    head OPENFILE,9,"OPEN-FILE",docolon,0,0
+        defw ROT,ROT,STRTONUL,openf2
+.openf2 ld      h,b
+        ld      l,c     ; HL=filename
+        pop     bc
+        ld      a,c     ; A=access mode
+        push    ix      ; save registers
+        push    iy
+        ld      c,DSS_OPEN
+.openf3 rst     DSS
+        pop     iy
+        pop     ix
+        ld      c,a
+        ld      b,0     ; BC=fileid
+        push    bc
+        call    setior
+        jp      EXIT
+
+
+; ======================================================================
+; DELETE-FILE
+;   Deletes the specified file
+; ======================================================================
+
+;X DELETE-FILE  caddr u -- ior
+    head DELETEFILE,11,"DELETE-FILE",docolon,0,0
+        defw STRTONUL,dfile2
+.dfile2 push    ix
+        push    iy
+        ld      h,b
+        ld      l,c
+        ld      c,DSS_DELETE
+        rst     DSS
+        pop     iy
+        pop     ix
+        call    setior
+        jp      EXIT
+
+
+; ======================================================================
+; READ-FILE and WRITE-FILE
+;   Reads/writes a block of data to the file, returning error in ior.
+;   For READ-FILE, the results should be as follows:
+;       ior<>0          error reading file (u2 bytes read so far)
+;       ior=0, u2=u1    read successful
+;       ior=0, u2<u1    read successful, but end-of-file after u2 bytes
+;       ior=0, u2=0     end-of-file already reached
+; ======================================================================
+
+;X READ-FILE    caddr u1 fileid -- u2 ior
+    head READFILE,9,"READ-FILE",docode,0,0
+        ld      a,c     ; A=fileid
+        pop     bc      ; BC=bytes to read
+        pop     hl      ; HL=address to read to
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=bytes to read
+        ld      c,DSS_READ
+        rst     DSS
+        ex      de,hl   ; HL=bytes actually read
+        jr      c,readerr
+        ld      bc,0    ; ior=0 for no error or EOF
+.doneread
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    hl      ; stack u2
+        next
+.readerr
+        call    setior  ; set ior value
+        jr      doneread
+
+;X WRITE-FILE   caddr u1 fileid -- ior
+    head WRITEFILE,10,"WRITE-FILE",docode,0,0
+        ld      a,c     ; A=fileid
+        pop     bc      ; BC=bytes to write
+        pop     hl      ; HL=address to write to
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=bytes to write
+        ld      c,a
+        ld      a,d
+        or      e
+        ld      a,c
+        jr      z,nowrite
+        ld      c,DSS_WRITE
+        rst     DSS
+.nowrite
+        call    setior  ; set any error
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        next
+
+
+; ======================================================================
+; READ-LINE and WRITE-LINE
+;   WRITE-LINE simply writes the data specified followed by the system-
+;   dependent end-of-line sequence, and may be defined in terms of
+;   WRITE-FILE (as is the case here for the Sprinter).
+;   READ-LINE reads a maximum of u1 characters of data, terminating if
+;   the system-dependent end-of-line sequence is encountered first. Its
+;   results should be:
+;       ior<>0                  error reading file (u2 bytes read so far)
+;       ior=0, flag=true, u2=u1 read successful, line terminator not found
+;       ior=0, flag=true, u2<u1 read successful, line terminator found
+;       ior=0, flag=false, u2=0 end-of-file already reached
+;   The line terminator should *not* be included in the count u2, although
+;   it may be appended to the end of the buffer. The Sprinter doesn't
+;   have buffered file access, so reading a byte at a time is ridiculously
+;   slow and we read a whole buffer, rewinding to the end of the line.
+;   It accepts either CR or LF as the line terminator.
+; ======================================================================
+
+;X READ-LINE    caddr u1 fileid -- u2 flag ior
+    head READLINE,9,"READ-LINE",docode,0,0
+        ld      a,c     ; A=fileid
+        pop     bc      ; BC=bytes to read
+        pop     hl      ; HL=address to read to
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=bytes to read
+        push    af      ; save fileid
+        push    hl      ; save buffer address
+        ld      c,DSS_READ
+        rst     DSS     ; DE=bytes actually read
+        pop     hl      ; get buffer address
+        jr      c,rline6
+        ld      bc,0    ; BC=line length so far
+        ld      a,d
+        or      e
+        jr      z,rline4        ; special case if no bytes read
+.rline1 ld      a,(hl)  ; check next byte
+        inc     hl
+        dec     de      ; decrement bytes left in buffer
+        cp      13
+        jr      z,rline3        ; finish if got terminator
+        cp      10
+        jr      z,rline3
+        inc     bc      ; increment length of line
+        ld      a,d
+        or      e
+        jr      z,rline2        ; finish if no more bytes
+        jr      rline1
+.rline3 pop     af      ; A=fileid
+        push    af
+        push    bc      ; save line length received
+        push    de      ; save amount to rewind file
+        ld      hl,0
+        ld      ix,0
+        ld      b,1
+        ld      c,DSS_MOVE_FP
+        rst     DSS     ; get HLIX=fileposition
+        pop     de
+        push    ix
+        ex      (sp),hl
+        and     a
+        sbc     hl,de   ; subtract amount to rewind
+        ex      (sp),hl
+        ld      de,0
+        sbc     hl,de
+        pop     ix      ; HLIX=new fileposition
+        pop     bc
+        pop     af      ; A=fileid
+        push    af
+        push    bc
+        ld      b,0
+        ld      c,DSS_MOVE_FP
+        rst     DSS     ; rewind file
+        pop     bc      ; restore line length received
+.rline2 pop     hl      ; discard fileid
+        ld      hl,-1   ; flag=true
+.rline5 xor     a       ; clear error code
+.rline7 pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    bc      ; stack u2
+        push    hl      ; stack flag
+        call    setior  ; set BC=ior
+        next
+.rline4 pop     hl      ; discard fileid
+        ld      hl,0    ; flag=false
+        jr      rline5
+.rline6 pop     hl      ; discard fileid
+        ld      bc,0    ; no bytes read
+        ld      hl,0    ; flag=false
+        jr      rline7
+
+;X WRITE-LINE   caddr u1 fileid -- ior
+;   DUP >R WRITE-FILE
+;   ?DUP 0= IF  addressoflineterm lenoflineterm R@ WRITE-FILE  THEN
+;   R> DROP ; 
+    head WRITELINE,10,"WRITE-LINE",docolon,0,0
+        defw DUP,TOR,WRITEFILE
+        defw QDUP,ZEROEQUAL,QBRANCH,wfile2
+        defw LIT,lineterm,ONE,RFETCH,WRITEFILE
+.wfile2 defw RFROM,DROP,EXIT
+
+.lineterm
+        defb    13
+
+
+; ======================================================================
+; CLOSE-FILE
+;   Closes the file specified
+; ======================================================================
+
+;X CLOSE-FILE   fileid -- ior
+    head CLOSEFILE,10,"CLOSE-FILE",docode,0,0
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      a,c     ; A=fileid
+        ld      c,DSS_CLOSE
+        rst     DSS
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        call    setior  ; set ior value
+        next
+
+
+; ======================================================================
+; FILE-POSITION and FILE-SIZE
+;   Return the current file position and size, respectively, as a double
+;   number.
+; ======================================================================
+
+;X FILE-POSITION        fileid -- ud ior
+    head FILEPOSITION,13,"FILE-POSITION",docode,0,0
+        ld      a,c     ; A=fileid
+        push    ix      ; save registers
+        push    iy
+        push    de
+        ld      hl,0
+        ld      ix,0    ; move 0 bytes from origin
+        ld      b,1     ; origin=current position
+        ld      c,DSS_MOVE_FP
+        rst     DSS
+        pop     de      ; restore registers
+        pop     iy
+        ex      (sp),ix ; stack low word of result
+        push    hl      ; stack high word
+        call    setior  ; set ior value
+        next
+
+; On the Sprinter, FILE-SIZE is slightly awkward as the only filepointer
+; function we have actually moves the pointer. So we have to save the
+; current position, get the size and then reset the position.
+; The only error we should get is file not found, so just use the one
+; returned by REPOSITION-FILE.
+
+;X FILE-SIZE    fileid -- ud ior
+    head FILESIZE,9,"FILE-SIZE",docolon,0,0
+        defw DUP,TOR,FILEPOSITION,DROP
+        defw RFETCH,fsize2
+.fsize2 ld      a,c     ; A=fileid
+        push    ix      ; save registers
+        push    iy
+        ld      hl,0
+        ld      ix,0    ; move 0 bytes from origin
+        ld      b,2     ; origin=end of file
+        ld      c,DSS_MOVE_FP
+        rst     DSS
+        pop     iy      ; restore registers
+        ex      (sp),ix ; stack low word of result
+        ld      b,h
+        ld      c,l     ; BC=high word of result
+        ld      de,fsize3
+        jp      TWOSWAP
+.fsize3 defw RFROM,REPOSITIONFILE,EXIT
+
+
+; ======================================================================
+; REPOSITION-FILE and RESIZE-FILE
+;   Sets the current file position and size, respectively, as a double
+;   number. If your OS doesn't support resizing, just return an error
+;   value (on the Sprinter we cannot resize at all).
+; ======================================================================
+
+;X REPOSITION-FILE      ud fileid -- ior
+    head REPOSITIONFILE,15,"REPOSITION-FILE",docode,0,0
+        ld      a,c     ; A=fileid
+        pop     hl
+        ex      (sp),ix ; HLIX=position, save registers
+        push    iy
+        push    de
+        ld      b,0     ; origin=filestart
+        ld      c,DSS_MOVE_FP
+        rst     DSS
+        pop     de      ; restore registers
+        pop     iy
+        pop     ix
+        call    setior  ; set ior value
+        next
+
+;X RESIZE-FILE          ud fileid -- ior
+;   DROP 2DROP -(256+14) ;      ; "invalid operation" error
+    head RESIZEFILE,11,"RESIZE-FILE",docolon,0,0
+        defw DROP,TWODROP,LIT,-270,EXIT
+
+
+; ======================================================================
+; FILE-STATUS, FLUSH-FILE and RENAME-FILE
+;   These last three words are the File Extension wordset, and thus are
+;   pretty much optional.
+; FILE-STATUS checks if a file exists and returns system-specific
+;   information on it (on the Sprinter we return the file attributes)
+; FLUSH-FILE just checks the fileid is valid as we can't do anything
+;   more constructive on the Sprinter
+; RENAME-FILE renames a file
+; ======================================================================
+
+;X FILE-STATUS          caddr u -- x ior
+    head FILESTATUS,11,"FILE-STATUS",docolon,0,0
+        defw STRTONUL,fstat2
+.fstat2 push    ix
+        push    iy
+        ld      h,b
+        ld      l,c
+        ld      b,0     ; return attributes subfunction
+        ld      c,DSS_ATTRIB
+        rst     DSS
+        pop     iy
+        pop     ix
+        ld      c,a
+        ld      b,0
+        push    bc      ; stack attributes
+        call    setior
+        jp      EXIT
+
+;X FLUSH-FILE           fileid -- ior
+;   FILE-POSITION >R 2DROP R> ;         just checks fileid is valid
+    head FLUSHFILE,10,"FLUSH-FILE",docolon,0,0
+        defw FILEPOSITION,TOR,TWODROP,RFROM,EXIT
+
+;X RENAME-FILE          caddr1 u1 caddr2 u2 -- ior
+;   127 MIN S>0 DUP 128 + 128 CMOVE
+;   127 MIN S>0 <<code>> ;
+    head RENAMEFILE,11,"RENAME-FILE",docolon,0,0
+        defw LIT,127,MIN,STRTONUL
+        defw DUP,LIT,128,PLUS,LIT,128,CMOVE
+        defw LIT,127,MIN,STRTONUL
+        defw renam1
+.renam1 push    ix
+        push    iy
+        ld      hl,usr_zpad     ; HL=original name
+        ld      de,usr_zpad+128 ; DE=new name
+        ld      c,DSS_RENAME
+        rst     DSS
+        pop     iy      ; restore registers
+        pop     ix
+        call    setior  ; set ior value
+        jp      EXIT
+
+
+endif ; WORDSET_FILE

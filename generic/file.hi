@@ -1,0 +1,43 @@
+if WORDSET_FILE
+
+; ======================================================================
+; CamelForth: ANS File (& Extension) wordsets (high-level words)
+; ======================================================================
+
+; User variables (initially zero)
+
+    nohead INPUTFBUF,docon
+        defw usr_fline
+
+    nohead INPUTFLEN,docon
+        defw $80
+
+
+;Z INTERPRETM   i*x -- j*x
+;   BEGIN  REFILL  WHILE  INTERPRET  REPEAT ;
+    nohead INTERPRETM,docolon
+.iprtm1 defw REFILL
+        defw QBRANCH,iprtm2
+        defw INTERPRET
+        defw BRANCH,iprtm1
+.iprtm2 defw EXIT
+
+
+;X INCLUDE-FILE         i*x fileid -- j*x
+;   >R ['] INTERPRETM INPUTFBUF INPUTFLEN R>
+;   0 NEST-INPUT ;
+    head INCLUDEFILE,12,"INCLUDE-FILE",docolon,0,0
+        defw TOR,LIT,INTERPRETM,INPUTFBUF,INPUTFLEN,RFROM
+        defw ZERO,NESTINPUT,EXIT
+
+
+;X INCLUDED             i*x caddr u -- j*x
+;   R/O OPEN-FILE THROW
+;   INCLUDE-FILE ;
+    head INCLUDED,8,"INCLUDED",docolon,0,0
+        defw RSLASHO,OPENFILE,THROW
+        defw INCLUDEFILE,EXIT
+
+
+
+endif ; WORDSET_FILE

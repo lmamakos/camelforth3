@@ -1,0 +1,76 @@
+; ======================================================================
+; CamelForth: Base System: Compiling words (high-level words)
+; ======================================================================
+
+
+;C [']  --         find word & compile as literal
+;   '  ,LIT ; IMMEDIATE
+; When encountered in a colon definition, the
+; phrase  ['] xxx  will cause   LIT,xxt  to be
+; compiled into the colon definition (where
+; (where xxt is the execution token of word xxx).
+; When the colon definition executes, xxt will
+; be put on the stack.  (All xt's are one cell.)
+    head BRACTICK,3,"[']",docolon,1,0
+        defw TICK,COMMALIT,EXIT
+
+;C POSTPONE  --   postpone compile action of word
+;   BL WORD FIND DUP 0= IF  -13 THROW  THEN
+;   0< IF   -- xt  non immed: add code to current
+;                  def'n to compile xt later.
+;       ['] LIT ,XT  ,      add "LIT,xt,COMMAXT"
+;       ['] ,XT ,XT         to current definition
+;   ELSE  ,XT      immed: compile into cur. def'n
+;   THEN ; IMMEDIATE
+    head POSTPONE,8,"POSTPONE",docolon,1,0
+        defw BL,WORD,FIND,DUP,ZEROEQUAL,QBRANCH,POST3
+        defw LIT,-13,THROW
+.POST3  defw ZEROLESS,QBRANCH,POST1
+        defw LIT,LIT,COMMAXT,COMMA
+        defw LIT,COMMAXT
+.POST1  defw COMMAXT
+.POST2  defw EXIT
+
+;Z ,CF    adrs --       append a code field
+;   HERE !CF 3 ALLOT ;  Z80 VERSION (3 bytes)
+    nohead COMMACF,docolon
+        defw HERE,STORECF,LIT,3,ALLOT,EXIT
+
+;Z !COLON   --      change code field to docolon
+;   docolon-adrs LATEST @ NFA>CFA !CF -1 CELLS ALLOT ;
+; This should be used immediately after CREATE.
+; Colon definitions don't need a pointer to the body, as
+; codespace is always the same as namespace
+; This is made a distinct word, because on an STC
+; Forth, colon definitions have no code field.
+    nohead STORCOLON,docolon
+        defw LIT,docolon,LATEST,FETCH,NFATOCFA
+        defw STORECF,LIT,-2,ALLOT,EXIT
+
+;C RECURSE  --      recurse current definition
+;   LATEST @ NFA>CFA ,XT ; IMMEDIATE
+    head RECURSE,7,"RECURSE",docolon,1,0
+        defw LATEST,FETCH,NFATOCFA,COMMAXT,EXIT
+
+;C ALIGN    --                         align HERE
+    head ALIGN,5,"ALIGN",docolon,1,0
+        defw EXIT
+
+;C ALIGNED  addr -- a-addr       align given addr
+    head ALIGNED,7,"ALIGNED",docolon,1,0
+        defw EXIT
+
+;C CHARS    n1 -- n2            chars->adrs units
+    head CHARS,5,"CHARS",docolon,1,0
+        defw EXIT
+
+;X UNUSED       -- u            ; unused space in current dataspace
+;   DP DPS - unusedend + @
+;   HERE - ;
+    head UNUSED,6,"UNUSED",docolon,0,0
+        defw DP,LIT,usr_dps,MINUS,LIT,unusedend,PLUS,FETCH
+        defw HERE,MINUS,EXIT
+
+.unusedend
+        defw region0_end,region1_end,region2_end
+

@@ -1,2 +1,0 @@
-./cfpreprocessnf
-z80asm -b -nl -ns -nm -ocamelnf.ap0 z88camel

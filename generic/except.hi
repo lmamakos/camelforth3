@@ -1,0 +1,53 @@
+; ======================================================================
+; CamelForth: Base System: Exception handling (high-level words)
+; ======================================================================
+
+
+;X CATCH     i*x xt -- j*x 0 | i*x n
+;   SP@ >R  LP @ >R  HANDLER @ >R
+;   RP@ HANDLER !
+;   EXECUTE
+;   R> HANDLER !  2R> 2DROP
+;   0 ;   
+    head CATCH,5,"CATCH",docolon,0,0
+        defw SPFETCH,TOR,LP,FETCH,TOR,HANDLER,FETCH,TOR
+        defw RPFETCH,HANDLER,STORE
+        defw EXECUTE
+        defw RFROM,HANDLER,STORE,TWORFROM,TWODROP
+        defw ZERO,EXIT
+
+;X THROW     k*x n -- k*x | i*x n
+;   ?DUP IF  HANDLER @ RP!  R> HANDLER !
+;            R> LP !
+;            R> SWAP >R
+;            SP! DROP R>
+;        THEN ;
+    head THROW,5,"THROW",docolon,0,0
+        defw QDUP,QBRANCH,THROW2
+        defw HANDLER,FETCH,RPSTORE,RFROM,HANDLER,STORE
+        defw RFROM,LP,STORE
+        defw RFROM,SWOP,TOR
+        defw SPSTORE,DROP,RFROM
+.THROW2 defw EXIT
+
+
+;C ABORT    i*x --   R: j*x --   As per EXCEPTION EXT
+;   -1 THROW ;
+    head ABORT,5,"ABORT",docolon,0,0
+        defw MINUSONE,THROW     ; THROW never returns
+
+;Z ?ABORT   f c-addr u --      abort & print msg
+;   ABORT"S 2! IF  -2 THROW  THEN ;
+    nohead QABORT,docolon
+        defw ABORTQS,TWOSTORE
+        defw QBRANCH,QABO2
+        defw LIT,-2,THROW
+.QABO2  defw EXIT
+
+;C ABORT"  i*x 0  -- i*x   R: j*x -- j*x  x1=0
+;C         i*x x1 --       R: j*x --      x1<>0
+;   POSTPONE S" POSTPONE ?ABORT ; IMMEDIATE
+    head ABORTQUOTE,6,"ABORT"&$22,docolon,1,0
+        defw SQUOTE
+        defw LIT,QABORT,COMMAXT
+        defw EXIT

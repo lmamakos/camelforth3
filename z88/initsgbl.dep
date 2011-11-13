@@ -1,0 +1,29 @@
+; ======================================================================
+; CamelForth: User Vars Initial Values: Global, system-dependent
+; System: Z88
+; ======================================================================
+
+
+; In this file, define the initial values of any extra global
+; user-variables you have defined, in the same order as in the
+; iglobal.dep file.
+
+
+; The Z88 has quite a lot of extra user variables required for
+; interaction with its operating system, OZ.
+
+        defw BYE        ; (RC_QUIT) vector
+        defw CINIT      ; (RC_DRAW) vector
+        defw ESCAPE     ; (RC_ESC) vector
+        defw 0,0        ; HOLE (no hole)
+if Z88_PACKAGES
+        defw PKGMIA     ; (RC_PNF) vector
+        defw PKGERR     ; (PKGERR) vector
+else
+        defs 4
+endif
+if Z88_WINDOWS
+        defw BRPW       ; PW
+else
+        defw 0
+endif

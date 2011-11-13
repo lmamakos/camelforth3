@@ -1,0 +1,101 @@
+SAVE-EXE and CamelForth Initialisation
+======================================
+
+It is possible to create custom versions of Sprinter CamelForth, or complete
+.EXE programs or commands using the SAVE-EXE word. The word has the following
+form:
+
+    SAVE-EXE  ( c u -- )
+      Saves a file with the name given by the string (c u) containing
+      the current state of Sprinter CamelForth
+
+To use this word effectively, it is necessary to understand how Sprinter
+CamelForth is initialised. The following words are included to allow
+customisation of the initialisation process:
+
+    COLD  ( -- )
+      This is the first Forth word to be executed when CamelForth starts up.
+      It initialises the stacks and user variables, and then executes the
+      deferred word, (COLD).  You can type COLD at any time to reset the
+      system to its initial state, clearing all newly-defined words etc.
+
+    (COLD)  ( -- )
+      A deferred word which is executed by COLD to start running Forth or
+      an application. This can be set to your application's top-level word
+      or to one of the CamelForth startup words CAMEL or CMDCAMEL below.
+
+    CAMEL  ( -- )
+      This word executes CINIT to initialise all windows to fullscreen white-
+      on-blue, displays the CamelForth version message and executes QUIT to
+      start the Forth outer interpreter. The definition of CAMEL is:
+        : CAMEL
+            CINIT ." Sprinter CamelForth vX.YZ" QUIT ;
+
+    CMDCAMEL  ( -- )
+      This word displays the CamelForth version message, EVALUATEs the
+      commandline arguments given to the EXE program, resets the command line
+      to null (so doing COLD won't re-execute it), and executes QUIT to start
+      the Forth outer interpreter. The definition of CMDCAMEL is:
+        : CMDCAMEL
+            ." Sprinter CamelForth vX.YZ" CR
+            CMDLINE COUNT ['] EVALUATE CATCH 
+            IF  CR ." Bad command line" 2DROP  THEN
+            0 CMDLINE C!  QUIT ;
+
+    CMDLINE  ( -- a )
+      A counted string containing the commandline parameters. For example, if
+      you start CamelForth by typing CAMEL WORDS then CMDLINE contains the
+      string " WORDS".
+
+
+Custom versions of CamelForth
+-----------------------------
+It is very easy to create a customised version of Sprinter CamelForth. All you
+need to do is set the deferred word (COLD) to the initialisation word you
+require and then use SAVE-EXE.
+
+For example, the CAMEL.EXE program is created by using:
+
+  ' CMDCAMEL IS (COLD)
+  " camel.exe" SAVE-EXE
+
+A CAMELAPP.EXE program (more suitable for execution from Flex Navigator)
+could be created by using:
+
+  ' CAMEL IS (COLD)
+  " camelapp.exe" SAVE-EXE
+
+If you want to create a version of CamelForth that starts with a blue screen
+(like CAMELAPP.EXE) and also executes the command-line (like CAMEL.EXE), for
+example, you could do:
+
+  : MYCAMEL
+      CINIT CMDCAMEL ;
+  ' MYCAMEL IS (COLD)
+  " mycamel.exe" SAVE-EXE
+
+
+Creating EXE programs and commands
+----------------------------------
+This is done in exactly the same way as above, except that you would set
+(COLD) to execute your program rather than CAMEL or CMDCAMEL.
+
+There are a few points worth noting:
+
+1. SAVE-EXE does *not* save the state of any of the windows. When your
+   executable starts, all windows are set up as the current screen (this
+   makes creating commands very easy). So, your application must always
+   set up any windows it requires.
+
+2. The top-level word must not be able to cause an exception, or your
+   program will crash. Therefore, you should use CATCH on any word that
+   might cause an exception (see definition of CMDCAMEL above).
+
+3. The top-level word must never be allowed to exit. It should either
+   execute an infinite loop (CAMEL and CMDCAMEL both execute QUIT, which
+   is an infinite loop) or terminate with BYE.
+
+You may wish to use the command-line arguments provided in CMDLINE in your
+program or command. Examples of two commands are given in the files
+HEXTODEC.FTH and COPY.FTH.
+

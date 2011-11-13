@@ -1,0 +1,20 @@
+; ======================================================================
+; CamelForth: User Vars: Per-task, zero-initialised, system-dependent
+; System: ZX Spectrum (generic 48K+)
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; required for each running task and zero-initialised.
+
+
+defvars usr_zdeppertask {
+
+; List your user variables here
+
+
+; Don't modify beyond here
+
+        pertask_size    ds.b    1               ; dummy, gives size of per
+                                                ; task area
+}

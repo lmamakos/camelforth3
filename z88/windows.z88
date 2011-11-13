@@ -1,0 +1,286 @@
+; ======================================================================
+; CamelForth: Text windowing (Z88-specific)
+; ======================================================================
+
+
+; Subroutine to open a text window with: x y w h ID+256*type
+; IX=offset into stack for height
+
+.opwin  ld hl,windef
+        call_oz(gn_sop)
+        ld a,c
+        add a,'0'
+        call_oz(os_out)
+        ld a,(ix+6)
+        add a,32
+        call_oz(os_out)
+        ld a,(ix+4)
+        add a,32
+        call_oz(os_out)
+        ld a,(ix+2)
+        add a,32
+        call_oz(os_out)
+        ld a,(ix+0)
+        add a,32
+        call_oz(os_out)
+        ld a,b
+        call_oz(os_out)
+        ld hl,winclr
+        call_oz(gn_sop)
+        ld a,c
+        add a,'0'
+        call_oz(os_out)
+        ld hl,winmod    
+        call_oz(gn_sop)
+        ret
+
+.windef defm 1&"7#"&0     ; window definer
+.winclr defm 1&"2C"&0     ; window clear & reset modes
+.winmod defm 1&"3+CS"&0   ; set default modes (cursor & scroll)
+
+;Z OPENWINDOW  x y w h id --        Open normal window
+    head OPENWINDOW,10,"OPENWINDOW",docode,0,0
+        push ix
+        ld ix,2
+        add ix,sp
+        ld b,129        ; left and right bars only
+        call opwin      ; open the window
+        pop ix
+.opdisc pop bc          ; discard x,y,w,h
+        pop bc
+        pop bc
+        pop bc  
+        pop bc         ; get new TOS
+        next
+
+;Z OPENTITLED   x y w h c-addr id --    Open titled window
+    head OPENTITLED,10,"OPENTITLED",docode,0,0
+        push ix
+        ld ix,4
+        add ix,sp
+.wintitle ld b,131      ; with shelf brackets
+        call opwin      ; open the window
+        ld hl,winban
+        call_oz(gn_sop)
+        ld l,(ix-2)
+        ld h,(ix-1)     ; address of banner
+        call_oz(gn_sop)
+        ld hl,winapl    ; apply effects string
+        call_oz(gn_sop)
+        ld a,(ix+2)
+        add a,'0'
+        call_oz(os_out)
+        inc (ix+4)      ; increment row start
+        dec (ix+0)      ; decrement window height
+        ld b,129
+        call opwin      ; re-open with left & right bars only
+        pop ix
+        pop bc          ; discard banner address
+        jr opdisc       ; discard other parameters and exit     
+
+.winbot defm 1&"2-S"&1&"2Y"&0
+.winlin defm 1&"2*"&73&1&"3N"&0
+.wincrn defm 5&1&"2*"&76&0
+.winban defm 1&"4+TUR"&1&"2JC"&0
+.winapl defm 1&"3@  "&1&"2A"&0
+
+;Z OPENPOPUP    x y w h c-addr id --    Open popup window
+    head OPENPOPUP,9,"OPENPOPUP",docode,0,0
+        push ix
+        ld ix,4
+        add ix,sp
+        dec (ix+6)
+        inc (ix+2)
+        inc (ix+2)
+        ld b,128        ; with nothing
+        call opwin      ; open the window
+        inc (ix+6)
+        dec (ix+2)
+        dec (ix+2)
+        ld hl,winbot    ; get to bottom of window
+        call_oz(gn_sop)
+        ld a,(ix+0)
+        add a,31
+        call_oz(os_out)
+        ld hl,winlin    ; start of bottom line
+        call_oz(gn_sop)
+        ld a,(ix+2)
+        add a,32
+        call_oz(os_out)
+        ld hl,wincrn    ; corner of window
+        call_oz(gn_sop)
+        dec (ix+0)      ; reduce height of window
+        jp wintitle     ; carry on with OPENTITLED
+
+;Z WINDOW       id --           Select window for output
+    head WINDOW,6,"WINDOW",docode,0,windwn-windwf
+.windwf ld hl,winsel
+        call_oz(gn_sop)
+        ld a,c
+        add a,'0'
+        call_oz(os_out)
+        pop bc          ; get new TOS
+.windwn
+        next
+
+.winsel defm 1&"2H"&0
+
+;Z WINDOW?      -- w h id       Enquire current window parameters
+    head WINDOWQ,7,"WINDOW?",docode,0,windqn-windqf
+.windqf push bc         ; stack old TOS
+        push de         ; save IP
+        ld bc,nq_wbox
+        xor a
+        call_oz(os_nq)
+        pop de          ; restore IP
+        ld l,c
+        ld h,0
+        push hl         ; stack width
+        ld l,b
+        push hl         ; stack height
+        ld b,h
+        sub '0'
+        ld c,a          ; TOS=id
+.windqn
+        next
+
+;Z EFFECT       char1 char2 --          Set text effect
+;   1 EMIT [CHAR] 2 EMIT EMIT EMIT ;
+    nohead EFFECT,docolon
+        defw ONE,EMIT,LIT,50,EMIT,EMIT,EMIT,EXIT
+
+;Z ESET char --         Set text effect (eg use CHAR U ESET to set underlining)
+;   [CHAR] + EFFECT ;
+    head ESET,4,"ESET",docolon,0,0
+     defw LIT,43,EFFECT,EXIT
+
+;Z ECLR char --         Clear text effect
+;   [CHAR] - EFFECT ;
+    head ECLR,4,"ECLR",docolon,0,0
+     defw LIT,45,EFFECT,EXIT
+
+;Z ETOG char --         Toggle text effect
+;   1 EMIT EMIT ;
+    head ETOG,4,"ETOG",docolon,0,0
+        defw ONE,EMIT,EMIT,EXIT
+
+;Z EAPPLY       n --    Apply text effects
+;   BL + [CHAR] A EFFECT ;
+    head EAPPLY,6,"EAPPLY",docolon,0,0
+        defw BL,PLUS,LIT,65,EFFECT,EXIT
+
+;Z EAPPLYX      n --    Apply text effects with XOR
+;   BL + [CHAR] E EFFECT ;
+    head EAPPLYX,7,"EAPPLYX",docolon,0,0
+        defw BL,PLUS,LIT,69,EFFECT,EXIT
+
+;Z EALIGN       char --         Set alignment
+;   [CHAR] J EFFECT ;
+    head EALIGN,6,"EALIGN",docolon,0,0
+        defw LIT,74,EFFECT,EXIT
+
+;Z GREY         --              Grey current window
+;   ." ..." ;
+    head GREY,4,"GREY",docolon,0,0
+        defw XSQUOTE
+        defb 4
+        defm 1&"2G+"
+        defw TYPE,EXIT
+
+;Z UNGREY       --              Ungrey current window
+;   ." ..." ;
+    head UNGREY,6,"UNGREY",docolon,0,0
+        defw XSQUOTE
+        defb 4
+        defm 1&"2G-"
+        defw TYPE,EXIT  
+
+;Z SCRUP                --              Scroll window up
+;   ." ..." ;
+    head SCRUP,5,"SCRUP",docolon,0,0
+        defw XSQUOTE
+        defb 2
+        defb 1,255
+        defw TYPE,EXIT
+
+;Z SCRDOWN      --              Scroll window down
+;   ." ..." ;
+    head SCRDOWN,7,"SCRDOWN",docolon,0,0
+        defw XSQUOTE
+        defb 2
+        defb 1,254
+        defw TYPE,EXIT
+
+;Z DEFUDG       addr char --            Define a UDG
+    head DEFUDG,6,"DEFUDG",docode,0,defudn-defudf
+.defudf ld hl,defu
+        call_oz(gn_sop)
+        ld a,c
+        call_oz(os_out)
+        pop hl
+        ld b,8
+.defud1 ld a,(hl)
+        and 63
+        or 128
+        inc hl
+        call_oz(os_out)
+        djnz defud1
+        pop bc          ; get new TOS
+.defudn
+        next
+
+.defu   defm 1&138&"="&0
+
+;Z UDG  char --         Output UDG
+;   [CHAR] ? EFFECT ;
+    head UDG,3,"UDG",docolon,0,0
+        defw LIT,63,EFFECT,EXIT
+
+;Z XCHAR char --        Output special character
+;   ETOG ;
+    head XCHAR,5,"XCHAR",docolon,0,0
+        defw ETOG,EXIT
+
+;Z XLINE char --        Output line character (A-O)
+;   [CHAR] * EFFECT ;
+    head XLINE,5,"XLINE",docolon,0,0
+        defw LIT,42,EFFECT,EXIT
+
+;Z PW   --                      perform a page wait (deferred)
+;   DEFER PW
+    head PW,2,"PW",dodefer,0,0
+        defw usr_pw
+
+;Z (PW) --                      perform a page wait
+    head BRPW,4,"(PW)",docode,0,0
+        ld a,sr_pwt
+        call_oz(os_sr)
+        call vector     ; error handling
+        next
+
+; Subroutine to get the current cursor position and place it in
+; HL. AF will be corrupted.
+
+.getcursor      push bc
+        push de
+        ld bc,nq_wcur
+        xor a
+        call_oz(os_nq)                  ; get current cursor
+        ld h,b
+        ld l,c                          ; HL=cursor
+        pop de
+        pop bc
+        ret
+
+;Z AT?          -- x y
+    head ATQ,3,"AT?",docode,0,atqn-atqf
+.atqf   push bc         ; push TOS
+        call getcursor
+        ld c,h
+        ld b,0          ; TOS=y
+        ld h,b
+        push hl         ; 2OS=x
+.atqn
+        next
+
+

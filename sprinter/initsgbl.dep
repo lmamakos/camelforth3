@@ -1,0 +1,10 @@
+; ======================================================================
+; CamelForth: User Vars Initial Values: Global, system-dependent
+; System: Sprinter
+; ======================================================================
+
+
+; In this file, define the initial values of any extra global
+; user-variables you have defined, in the same order as in the
+; iglobal.dep file.
+

@@ -1,0 +1,162 @@
+if WORDSET_FACILITY
+
+; ======================================================================
+; CamelForth: Facility (& Extension) wordset (system-dependent words)
+; System: Z88
+; ======================================================================
+
+; The words provided in this set are all system-dependent, but purely
+; optional to complete the Facility wordsets. EKEY and EKEY>CHAR
+; Facility wordsets (required for CamelForth) are in the io.* files.
+
+; Note that when implementing words likely to wait on user input
+; or take significant time, PAUSE should be inserted to allow other
+; tasks to run (if WORDSET_MULTI is defined). See definition of MS
+; below.
+
+
+;X EMIT?   -- f    test if output device ready
+    head EMITQUERY,5,"EMIT?",docon,0,0
+        defw -1         ; always true
+
+;X PAGE         start new page of output
+    head PAGE,4,"PAGE",docolon,0,0
+        defw LIT,12,EMIT,EXIT
+
+;X AT-XY   x y --    move cursor to (x,y)
+;   1 EMIT [CHAR] 3 EMIT [CHAR] @ EMIT
+;   SWAP 32 + EMIT 32 + EMIT ;
+    head ATXY,5,"AT-XY",docolon,0,0
+        defw ONE,EMIT,LIT,51,EMIT,LIT,64,EMIT
+        defw SWOP,LIT,32,PLUS,EMIT,LIT,32,PLUS,EMIT,EXIT
+        
+;X EKEY?     -- f    return true if event waiting
+    head EKEYQUERY,5,"EKEY?",docode,0,ekeyqn-ekeyqf
+.ekeyqf push bc         ; move TOS to 2OS
+        call_oz(os_xin)
+        ccf
+        sbc a,a         ; A=0 if input not available, -1 if may be 
+        ld c,a
+        ld b,a          ; TOS=flag
+.ekeyqn
+        next
+
+;X KEY?  -- f    return true if char waiting
+;   PENDING-CHAR @ 0< IF  BEGIN  EKEY?  WHILE  EKEY EKEY>CHAR
+;   IF  PENDING-CHAR ! TRUE EXIT  THEN  (KEY)  REPEAT
+;   FALSE EXIT  THEN  TRUE ;
+    head KEYQUERY,4,"KEY?",docolon,0,0
+        defw PENDINGCHAR,FETCH,ZEROLESS,QBRANCH,KEYQY5
+.KEYQY2 defw EKEYQUERY,QBRANCH,KEYQY4,EKEY,EKEYTOCHAR
+        defw QBRANCH,KEYQY3,PENDINGCHAR,STORE,TRUE,EXIT
+.KEYQY3 defw BRKEY,BRANCH,KEYQY2
+.KEYQY4 defw FALSE,EXIT
+.KEYQY5 defw TRUE,EXIT
+
+
+;X MS     u --          wait at least u milliseconds
+    head MS,2,"MS",docolon,0,0
+if WORDSET_MULTI
+        defw PAUSE      ; allow other tasks to run
+endif ; WORDSET_MULTI
+.stMS   defw stMS+2
+if WORDSET_MULTI
+        ld l,10         ; only run other tasks every 10ms
+endif ; WORDSET_MULTI
+.reMS   ld a,b
+        or c
+        jr z,endMS
+        push bc
+        ld bc,133
+.reMS2  dec bc
+        ld a,b
+        or c
+        jr nz,reMS2
+        pop bc
+        dec bc
+if WORDSET_MULTI
+        dec l
+        jr nz,reMS
+        ld de,stMS
+        jp PAUSE        ; allow other tasks to run
+else ; WORDSET_MULTI
+        jr reMS
+endif
+.endMS  pop bc          ; get new TOS
+        jp EXIT
+
+
+;X TIME&DATE ( -- s m h d m y )          get current time & date
+;   INTT&D INT>T&D ;
+    head TIMEANDDATE,9,"TIME&DATE",docolon,0,0
+        defw INTTD,INTTOTD,EXIT
+
+
+; The remaining words are not part of the ANS Facility wordsets, but
+; used in the definitions above for the Z88.
+
+;Z INTT&D ( -- addr )            get machine time & date (internal)
+    head INTTD,6,"INTT&D",docode,0,inttdn-inttdf
+.inttdf push bc         ; save TOS
+        push de         ; save IP
+        ld de,usr_zpad+3
+        call_oz(gn_gmd)
+        dec de
+        ld a,(de)
+        ld c,a          ; C=low byte of machine date
+        ld de,usr_zpad
+        call_oz(gn_gmt)
+        pop de          ; restore IP
+        ld bc,usr_zpad  ; TOS=address
+.inttdn
+        next
+
+;Z INT>T&D      addr -- s min h d mth y
+    head INTTOTD,7,"INT>T&D",docode,0,0
+        ld (ix-1),e
+        ld (ix-2),d     ; save IP above top of return stack
+        ld h,b
+        ld l,c          ; HL=address of internal time
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld (ix-3),l
+        ld (ix-4),h     ; save address of internal date
+        ex de,hl        ; BHL=internal time
+        ld c,0
+        ld de,100
+        call_oz(gn_d24)
+        ld e,60
+        call_oz(gn_d24)
+        push de         ; stack seconds
+        ld e,60
+        call_oz(gn_d24)
+        push de         ; stack minutes
+        push hl         ; stack hours
+        ld h,(ix-4)
+        ld l,(ix-3)
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld a,(hl)       ; ABC=internal date
+        call_oz(gn_die)
+        ld a,c
+        and 31
+        ld c,a
+        ld a,b
+        ld b,0
+        push bc         ; stack day
+        ld c,a
+        push bc         ; stack month
+        ld b,d
+        ld c,e          ; TOS=year
+        ld d,(ix-2)
+        ld e,(ix-1)     ; restore IP
+        next
+
+
+endif ; WORDSET_FACILITY

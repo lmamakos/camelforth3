@@ -1,0 +1,120 @@
+; ======================================================================
+; CamelForth: Base System: Input/Output (high-level words)
+; ======================================================================
+
+
+;C CKEY  -- c    get keyboard character
+;   PENDING-CHAR @ 0< IF  BEGIN  EKEY EKEY>CHAR 0=  WHILE  (KEY)   REPEAT
+;   EXIT  THEN  PENDING-CHAR @  -1 PENDING-CHAR ! ;
+    head CKEY,4,"CKEY",docolon,0,0
+        defw PENDINGCHAR,FETCH,ZEROLESS,QBRANCH,KEY4
+.KEY2   defw EKEY,EKEYTOCHAR,ZEROEQUAL,QBRANCH,KEY3,BRKEY
+        defw BRANCH,KEY2
+.KEY3   defw EXIT
+.KEY4   defw PENDINGCHAR,FETCH,MINUSONE,PENDINGCHAR,STORE,EXIT
+
+
+;C (ACC_MAIL)   maxlen curlen caddr pos -- maxlen curlen caddr pos  R: x y ret
+;   DEFER (ACC_MAIL)
+    head BRACCMAIL,10,"(ACC_MAIL)",dodefer,0,0
+        defw usr_braccmail
+
+;C (ACC_EVT)    maxlen curlen caddr pos evt--maxlen curlen caddr pos  R: x y ret
+;   DEFER (ACC_EVT)
+    head BRACCEVT,9,"(ACC_EVT)",dodefer,0,0
+        defw usr_braccevt
+
+;Z (KEY)        --      KEY special keys action
+;   DEFER (KEY)
+    head BRKEY,5,"(KEY)",dodefer,0,0
+        defw usr_brkey
+;C EMIT         c --
+;   DEFER EMIT
+    head EMIT,4,"EMIT",dodefer,0,0
+        defw usr_emit
+
+;C KEY          -- c
+;   DEFER KEY
+    head KEY,3,"KEY",dodefer,0,0
+        defw usr_key
+
+;X EKEY     -- u    get event code from standard input (deferred)
+;   DEFER EKEY
+    head EKEY,4,"EKEY",dodefer,0,0
+        defw usr_ekey
+
+;C TYPE         c-addr u --
+;   DEFER TYPE
+    head TYPE,4,"TYPE",dodefer,0,0
+        defw usr_type
+
+;C BL      -- char            a space
+    head BL,2,"BL",docon,0,0
+        defw $20
+
+;C SPACE   --               output a space
+;   BL EMIT ;
+    head SPACE,5,"SPACE",docolon,0,0
+        defw BL,EMIT,EXIT
+
+;C SPACES   n --            output n spaces
+;   BEGIN DUP WHILE SPACE 1- REPEAT DROP ;
+    head SPACES,6,"SPACES",docolon,0,0
+.SPCS1  defw DUP,QBRANCH,SPCS2
+        defw SPACE,ONEMINUS,BRANCH,SPCS1
+.SPCS2  defw DROP,EXIT
+
+;C #     ud1 -- ud2     convert 1 digit of output
+;   BASE @ UD/MOD ROT >DIGIT HOLD ;
+    head NUM,1,"#",docolon,0,0
+        defw BASE,FETCH,UDSLASHMOD,ROT,TODIGIT
+        defw HOLD,EXIT
+
+;C #S    ud1 -- ud2     convert remaining digits
+;   BEGIN # 2DUP OR 0= UNTIL ;
+    head NUMS,2,"#S",docolon,0,0
+.NUMS1  defw NUM,TWODUP,OR,ZEROEQUAL,QBRANCH,NUMS1
+        defw EXIT
+
+;C SIGN  n --           add minus sign if n<0
+;   0< IF 2D HOLD THEN ;
+    head SIGN,4,"SIGN",docolon,0,0
+        defw ZEROLESS,QBRANCH,SIGN1,LIT,$2D,HOLD
+.SIGN1  defw EXIT
+
+;Z (U.) u -- c-addr n
+;   <# 0 #S #> ;
+    nohead BRUDOT,docolon
+        defw LESSNUM,ZERO,NUMS,NUMGREATER,EXIT
+
+;C U.    u --           display u unsigned
+;   (U.) TYPE SPACE ;
+    head UDOT,2,"U.",docolon,0,0
+        defw BRUDOT,TYPE,SPACE,EXIT
+
+;Z (.)  n -- c-addr n
+;   <# DUP ABS 0 #S ROT SIGN #> ;
+    nohead BRDOT,docolon
+        defw LESSNUM,DUP,ABS,ZERO,NUMS
+        defw ROT,SIGN,NUMGREATER,EXIT
+
+;C .     n --           display n signed
+;   (.) TYPE SPACE ;
+    head DOT,1,".",docolon,0,0
+        defw BRDOT,TYPE,SPACE,EXIT
+
+;Z (.R) n1 c-addr n2 --
+;   ROT OVER - 0 MAX SPACES TYPE ;
+    nohead BRDOTR,docolon
+        defw ROT,OVER,MINUS,ZERO,MAX,SPACES,TYPE,EXIT
+
+;X U.R  u n --
+;   SWAP (U.) (.R) ;
+    head UDOTR,3,"U.R",docolon,0,0
+        defw SWOP,BRUDOT,BRDOTR,EXIT
+
+;X .R   n1 n2 --
+;   SWAP (.) (.R) ;
+    head DOTR,2,".R",docolon,0,0
+        defw SWOP,BRDOT,BRDOTR,EXIT
+

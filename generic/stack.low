@@ -1,0 +1,225 @@
+; ======================================================================
+; CamelForth: Base System: Stack operations (low-level words)
+; ======================================================================
+
+
+;C DUP      x -- x x      duplicate top of stack
+    head DUP,3,"DUP",docode,0,dupn-dupf
+.dupf   push bc
+.dupn
+        next
+
+;C ?DUP     x -- 0 | x x    DUP if nonzero
+    head QDUP,4,"?DUP",docode,0,qdupn-qdupf
+.qdupf  ld a,b
+        or c
+        jr z,qdupn
+        push bc
+.qdupn
+        next
+
+;C DROP     x --          drop top of stack
+    head DROP,4,"DROP",docode,0,dropn-dropf
+.dropf  pop bc
+.dropn
+        next
+
+;C SWAP     x1 x2 -- x2 x1    swap top two items
+    head SWOP,4,"SWAP",docode,0,swopn-swopf
+.swopf  pop hl
+        push bc
+        ld b,h
+        ld c,l
+.swopn
+        next
+
+;C OVER    x1 x2 -- x1 x2 x1   per stack diagram
+    head OVER,4,"OVER",docode,0,overn-overf
+.overf  pop hl
+        push hl
+        push bc
+        ld b,h
+        ld c,l
+.overn
+        next
+
+;C ROT    x1 x2 x3 -- x2 x3 x1  per stack diagram
+    head ROT,3,"ROT",docode,0,rotn-rotf
+        ; x3 is in TOS
+.rotf   pop hl          ; x2
+        ex (sp),hl      ; x2 on stack, x1 in hl
+        push bc
+        ld b,h
+        ld c,l
+.rotn
+        next
+
+;X NIP    x1 x2 -- x2           per stack diagram
+    head NIP,3,"NIP",docode,0,nipn-nipf
+.nipf   pop hl          ; discard second item
+.nipn
+        next
+
+;X TUCK   x1 x2 -- x2 x1 x2     per stack diagram
+    head TUCK,4,"TUCK",docode,0,tuckn-tuckf
+.tuckf  pop hl
+        push bc         ; insert top item
+        push hl
+.tuckn
+        next
+
+;C 2DROP  x1 x2 --          drop 2 cells
+;   DROP DROP ;
+    head TWODROP,5,"2DROP",docode,0,tdropn-tdropf
+.tdropf pop bc
+        pop bc
+.tdropn
+        next
+
+;C 2DUP   x1 x2 -- x1 x2 x1 x2   dup top 2 cells
+;   OVER OVER ;
+    head TWODUP,4,"2DUP",docode,0,tdupn-tdupf
+.tdupf  pop hl
+        push hl
+        push bc
+        push hl
+.tdupn
+        next
+
+;C 2SWAP  x1 x2 x3 x4 -- x3 x4 x1 x2  per diagram
+;   ROT >R ROT R> ;
+    head TWOSWAP,5,"2SWAP",docode,0,tswapn-tswapf
+.tswapf pop hl  ; bc=x4, hl=x3
+        exx
+        pop bc
+        pop hl  ; bc'=x2, hl'=x1
+        exx
+        push hl
+        push bc
+        exx
+        push hl
+        push bc
+        exx
+        pop bc
+.tswapn
+        next
+
+;C 2OVER  x1 x2 x3 x4 -- x1 x2 x3 x4 x1 x2
+;   >R >R 2DUP R> R> 2SWAP ;
+    head TWOOVER,5,"2OVER",docode,0,tovern-toverf
+.toverf exx
+        pop hl
+        pop de
+        pop bc
+        push bc
+        push de
+        push hl
+        exx
+        push bc
+        exx
+        push bc
+        push de
+        exx
+        pop bc
+.tovern
+        next
+
+;C >R    x --   R: -- x   push to return stack
+    head TOR,2,">R",docode,0,torn-torf
+.torf   dec ix          ; push TOS onto rtn stk
+        ld (ix+0),b
+        dec ix
+        ld (ix+0),c
+.roll2  pop bc          ; pop new TOS
+.torn
+        next
+
+;X 2>R   x y --  R: -- x y  double push to return stack
+    head TWOTOR,3,"2>R",docode,0,twotrn-twotrf
+.twotrf pop hl
+        dec ix
+        ld (ix+0),h
+        dec ix
+        ld (ix+0),l
+        dec ix
+        ld (ix+0),b
+        dec ix
+        ld (ix+0),c
+        pop bc          ; pop new TOS
+.twotrn
+        next
+
+;C R>    -- x    R: x --   pop from return stack
+    head RFROM,2,"R>",docode,0,rfromn-rfromf
+.rfromf push bc         ; push old TOS
+        ld c,(ix+0)     ; pop top rtn stk item
+        inc ix          ;       to TOS
+        ld b,(ix+0)
+        inc ix
+.rfromn
+        next
+
+;X 2R>   -- x y  R: x y --   double pop from return stack
+    head TWORFROM,3,"2R>",docode,0,tworfn-tworff
+.tworff push bc         ; push old TOS
+        ld c,(ix+0)
+        inc ix
+        ld b,(ix+0)     ; top return item to BC=TOS
+        inc ix
+        ld l,(ix+0)
+        inc ix
+        ld h,(ix+0)
+        inc ix
+        push hl         ; 2nd return item to 2OS
+.tworfn
+        next
+
+;C R@    -- x     R: x -- x   fetch from rtn stk
+    head RFETCH,2,"R@",docode,0,rfetcn-rfetcf
+.rfetcf push bc         ; push old TOS
+        ld c,(ix+0)     ; fetch top rtn stk item
+        ld b,(ix+1)     ;       to TOS
+.rfetcn
+        next
+
+;X 2R@   -- x y   R: x y -- x y  double fetch from return stack
+    head TWORFETCH,3,"2R@",docode,0,twrftn-twrftf
+.twrftf push bc         ; push old TOS
+        ld c,(ix+2)
+        ld b,(ix+3)
+        push bc
+        ld c,(ix+0)
+        ld b,(ix+1)
+.twrftn
+        next
+
+;Z SP@  -- a-addr       get data stack pointer
+    nohead SPFETCH,docode
+        push bc
+        ld hl,0
+        add hl,sp
+        ld b,h
+        ld c,l
+        next
+
+;Z SP!  a-addr --       set data stack pointer
+    nohead SPSTORE,docode
+        ld h,b
+        ld l,c
+        ld sp,hl
+        pop bc          ; get new TOS
+        next
+
+;Z RP@  -- a-addr       get return stack pointer
+    nohead RPFETCH,docode
+        push bc
+        push ix
+        pop bc
+        next
+
+;Z RP!  a-addr --       set return stack pointer
+    nohead RPSTORE,docode
+        push bc
+        pop ix
+        pop bc
+        next

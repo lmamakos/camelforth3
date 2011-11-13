@@ -1,5 +1,0 @@
-#! /usr/local/bin/gforth
-
-s" expmacros.fth" included
-s" z88camel.asm" expmacros camel.prj
-bye

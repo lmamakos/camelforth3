@@ -1,0 +1,22 @@
+if WORDSET_ZSTRING
+
+; ======================================================================
+; CamelForth: Null-terminated string handling (system-dependent words)
+; System: Z88
+; ======================================================================
+
+
+; This could easily be defined in terms of EMIT if your system doesn't
+; have a suitable call.
+
+;Z 0TYPE        c-addr --       Type null-terminated string
+    head ZTYPE,5,"0TYPE",docode,0,ztypn-ztypf
+.ztypf  ld h,b
+        ld l,c
+        call_oz(gn_sop)
+        pop bc
+.ztypn
+        next
+
+
+endif ; WORDSET_ZSTRING

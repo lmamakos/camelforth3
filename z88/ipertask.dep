@@ -1,0 +1,26 @@
+; ======================================================================
+; CamelForth: User Vars: Per-task, initialised, system-dependent
+; System: Z88
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; required for each running task and initialised to a specific value.
+
+; Don't forget to add the initialisation values in the same order to
+; the initspt.dep file!
+
+
+defvars usr_ideppertask {
+
+; List your user variables here
+
+;if Z88_GRAPHICS
+        usr_gbounds     ds.b    1               ; 1 char only
+;endif
+
+; Don't modify beyond here
+
+        usr_zhipertask  ds.b    1               ; dummy, used to locate next section
+
+}

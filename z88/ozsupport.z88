@@ -1,0 +1,74 @@
+; ======================================================================
+; CamelForth: OZ Support (Z88-specific)
+; ======================================================================
+
+
+;Z HOLE                 -- a-addr       Hole to give back (2 cells)
+    head HOLE,4,"HOLE",docon,0,0
+        defw usr_hole
+
+;Z (RC_QUIT)    --      RC_QUIT action
+;   DEFER (RC_QUIT)
+    head BRRCQUIT,9,"(RC_QUIT)",dodefer,0,0
+        defw usr_quit
+
+;Z (RC_DRAW)    --      RC_DRAW action
+;   DEFER (RC_DRAW)
+    head BRRCDRAW,9,"(RC_DRAW)",dodefer,0,0
+        defw usr_draw
+
+;Z (RC_ESC)     --      RC_ESC action
+;   DEFER (RC_ESC)
+    head BRRCESC,8,"(RC_ESC)",dodefer,0,0
+        defw usr_esc
+
+;Z OS_ESC               reason -- results       ESCape handling
+   head OSESC,6,"OS_ESC",docode,0,ozescn-ozescf
+.ozescf ld a,c          ; A=reason
+        call_oz(os_esc)
+        push af
+        pop bc          ; TOS=results
+.ozescn
+        next
+
+;Z ESCAPE               --              ESCAPE standard RC_ESC vector
+;   1 OS_ESC DROP TRUE ABORT" Escape" ;
+.escheader
+    head ESCAPE,6,"ESCAPE",docolon,0,0
+        defw ONE,OSESC,DROP
+        defw TRUE,LIT,escheader+2       ; use word's own name as message
+        defw COUNT,QABORT
+
+
+; Subroutine used to test error code in A and execute any appropriate
+; vectored word
+
+.vector ret nc          ; exit if no error
+        push af         ; save error code
+        push de         ; save IP
+        push bc         ; save TOS
+        push hl         ; save W
+        ld de,retrn
+        ld hl,(usr_quit)
+        cp rc_quit
+        jr z,dovect
+        ld hl,(usr_draw)
+        cp rc_draw
+        jr nz,norcdr
+if Z88_GRAPHICS
+        xor a
+        ld (usr_basegr+2),a     ; disable graphics on RC_DRAW
+endif ; Z88_GRAPHICS
+        jr dovect
+.norcdr ld hl,(usr_esc)
+        cp rc_esc
+        jr nz,novect    ; if none of these errors, don't execute a vector
+.dovect jp (hl)         ; execute vector
+.retrn  defw novect       ; re-enter code
+.novect pop hl          ; restore W
+        pop bc          ; restore TOS
+        pop de          ; restore IP
+        pop af          ; restore error code
+        ret
+
+

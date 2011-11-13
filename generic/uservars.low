@@ -1,0 +1,104 @@
+; ======================================================================
+; CamelForth: User Variables: Layout
+; ======================================================================
+
+
+; Section A are contained in #INIT with initial values copied from UINIT,
+; and are GLOBAL
+
+defvars userst {
+        usr_pending     ds.w    1
+        usr_cold        ds.w    1
+        usr_brkey       ds.w    1
+        usr_braccevt    ds.w    1
+        usr_braccmail   ds.w    1
+        usr_emit        ds.w    1
+        usr_key         ds.w    1
+        usr_type        ds.w    1
+        usr_ekey        ds.w    1
+        usr_latest      ds.w    1
+        usr_e0          ds.w    1
+        usr_curds       ds.w    1
+        usr_dps         ds.w    1
+;if WORDSET_REGIONS
+                        ds.w    2               ; 3 cells
+        usr_curns       ds.w    1
+;endif
+;if WORDSET_SEARCHORDER
+        usr_nextlist    ds.w    1
+        usr_forth       ds.w    1
+        usr_wids        ds.w    8               ; 8 cells
+        usr_current     ds.w    1
+        usr_sorder      ds.w    9               ; 9 cells
+;endif
+;if WORDSET_MULTI
+        usr_pause       ds.w    1
+        usr_runtask     ds.w    1
+;endif
+;if WORDSET_BLOCK
+        usr_tickbuffer  ds.w    1
+        usr_numbufs     ds.b    1               ; 1 char only
+;endif
+
+        usr_idepglobal  ds.b    1               ; dummy, gives location for system-dependent
+}
+        include "iglobal.dep"                   ; sytem-dependent, initialised, global
+
+; Section B are contained in #INIT with initial values copied from UINIT,
+; and are PER TASK
+
+defvars 0 {
+;if WORDSET_MULTI
+        usr_link        ds.w    1               ; must be first
+;endif
+        usr_base        ds.w    1
+        usr_s0          ds.w    1
+        usr_r0          ds.w    1
+
+        usr_ideppertask ds.b    1               ; dummy, gives position for system-dependent
+}
+        include "ipertask.dep"                  ; system-dependent, initialised, per-task
+
+; Section C are initialised to zero by COLD and are PER TASK
+
+defvars usr_zhipertask {
+        usr_handler     ds.w    1
+        usr_abortq      ds.w    2               ; 2 cells (caddr & count)
+        usr_lp          ds.w    1
+        usr_ticksp      ds.w    1
+
+        usr_zdeppertask ds.b    1               ; dummy, gives position for system-dependent
+}
+        include "zpertask.dep"                  ; system-dependent zero-initialised per-task
+
+
+defc    usr_initsize    = pertask_start-userst+usr_zhipertask
+
+; Section D are initialised to zero by COLD and are GLOBAL
+
+defvars pertask_start+pertask_size {
+        usr_state       ds.w    1
+        usr_hp          ds.w    1
+        usr_srcid       ds.w    1
+        usr_source      ds.w    2               ; 2 cells
+        usr_in          ds.w    1
+        usr_inaccept    ds.b    1               ; 1 char only
+;if WORDSET_FASTCODE
+        usr_fastcomp    ds.b    1               ; 1 char only
+;endif
+;if WORDSET_MULTI
+        usr_numtasks    ds.w    1
+;endif
+;if WORDSET_BLOCK
+        usr_blockids    ds.w    4               ; file IDs for block mappings
+        usr_blk         ds.w    1
+;endif
+;if WORDSET_RANDOM
+        usr_seed        ds.w    1
+;endif
+
+        usr_zdepglobal  ds.b    1               ; dummy, gives position for system-dependent
+
+}
+        include "zglobal.dep"                   ; system-dependent zero-initialised globals
+

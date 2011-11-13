@@ -1,0 +1,560 @@
+if WORDSET_FILE
+
+; ======================================================================
+; CamelForth: ANS File (& Extension) wordsets (system-dependent words)
+; System: ZX Spectrum +3
+; ======================================================================
+
+
+; Current issues:
+;  R/I/C errors occur at bottom of screen (eg if no disk)
+
+
+; ======================================================================
+; ZX Spectrum +3 Support routines
+; ======================================================================
+
+; Call DOS routine
+;  We must set IY=ERR_NR so that we can then change to interrupt
+;  mode 1, and then switch to the ROM2/5/2/7 configuration
+;  before making any DOS call. The stack is already in page 5, so at
+;  least we don't have to worry about that.
+;  On entry IY=DOS routine to call
+
+.dodos
+        push    iy                      ; Stack: retaddr,DOSroutine--
+        ld      iy,uncalldos
+        ex      (sp),iy                 ; Stack: retaddr,uncalldos--
+        push    iy                      ; Stack: retaddr,uncalldos,DOSroutine--
+        ld      iy,ERR_NR               ; prepare to use standard ints
+        im      1                       ; switch to mode 1
+        ei                              ; just in case
+        push    bc
+        ld      bc,$7ffd
+        ld      a,(BANKM)
+        res     4,a                     ; ROM 2 instead of ROM 3
+        or      7                       ; RAM 7 instead of RAM 0
+        ld      (BANKM),a
+        out     (c),a
+        pop     bc
+        ret                             ; execute DOS routine, returns to next
+.uncalldos
+        push    af
+        push    bc
+        ld      bc,$7ffd
+        ld      a,(BANKM)
+        set     4,a                     ; ROM 3 instead of ROM 2
+        and     $f8                     ; RAM 0 instead of RAM 7
+        ld      (BANKM),a
+        out     (c),a
+        im      2                       ; switch back to mode 2
+        ei                              ; just in case
+        pop     bc
+        pop     af
+        ret
+
+; Subroutine to set BC=ior value; assumes Fc=0 if error and A=error
+
+.setior
+        ld      bc,0
+        ret     c
+        ld      b,$fe
+        neg
+        ld      c,a     ; set ior=-256-A
+        ret
+
+; Word to convert convert string to $ff-terminated (for filename use)
+; This is based on S>0 from the ZSTRING wordset and uses the usr_zpad area
+
+;Z S>$ff   c-addr n -- c-addr'   Convert string to null-terminated
+    nohead STRTOFF,docode
+        pop hl          ; HL=source address
+        ld b,0          ; ensure count < 256 to avoid memory corruption
+        push de         ; save IP
+        ld de,usr_zpad
+        ld a,c
+        and a
+        jr z,STRTOFF2   ; skip copy if zero length
+        ldir            ; copy
+.STRTOFF2
+        ld a,$ff
+        ld (de),a       ; add $ff
+        pop de
+        ld bc,usr_zpad  ; TOS=address of null-terminated string (0PAD)
+        next
+
+
+; ======================================================================
+; File-access methods
+;   R/O, W/O and R/W return constants for file-access methods,
+;                    used by OPEN-FILE and CREATE-FILE.
+;   BIN modifies one of the above constants to indicate a binary file
+;       (on most systems this does nothing).
+; ======================================================================
+
+;X R/O               -- fam
+;   1 CONSTANT R/O
+    head RSLASHO,3,"R/O",docon,0,0
+        defw 1
+
+;X W/O               -- fam
+;   2 CONSTANT W/O
+    head WSLASHO,3,"W/O",docon,0,0
+        defw 2
+
+;X R/W               -- fam
+;   3 CONSTANT R/W
+    head RSLASHW,3,"R/W",docon,0,0
+        defw 3
+
+;X BIN          fam1 -- fam2
+;   ;
+    head BIN,3,"BIN",docolon,1,0
+        defw EXIT
+
+; HEADLESS is a +3-specific fam modifier, which allows files to be
+; created/opened without a +3DOS header. This allows files >64K to
+; be accessed, or gives the ability to examine a file's header
+; information, but means file lengths are only stored to the nearest
+; 128 bytes, as with CP/M.
+
+;Z HEADLESS     fam1 -- fam2
+;   NEGATE ;
+    head HEADLESS,8,"HEADLESS",docolon,1,0
+        defw NEGATE,EXIT
+
+; ======================================================================
+; OPEN-FILE and CREATE-FILE
+;   These open/create a file with the indicated access method, returning
+;   a fileid (normally a filehandle) and error code ior (0=success).
+;   CREATE-FILE should create an empty file if it doesn't already exist.
+;   On the +3, these will use the same OS function, so it is factored
+;   out into an additional headerless word.
+; ======================================================================
+
+;X CREATE-FILE  caddr u fam -- fileid ior
+;   DUP 0<  IF  NEGATE $0203  ELSE  $0103  THEN (OPEN-FILE) ;
+; If file exists, erases it before creating a new one
+     head CREATEFILE,11,"CREATE-FILE",docolon,0,0
+        defw DUP,ZEROLESS,QBRANCH,cfile1
+        defw NEGATE,LIT,$0203,BRANCH,cfile2
+.cfile1 defw LIT,$0103
+.cfile2 defw BROPENFILE,EXIT
+
+;X OPEN-FILE    caddr u fam -- fileid ior
+;   DUP 0<  IF  NEGATE $0002  ELSE  $0001  THEN (OPEN-FILE) ;
+; If file doesn't exist gives error, else opens it
+    head OPENFILE,9,"OPEN-FILE",docolon,0,0
+        defw DUP,ZEROLESS,QBRANCH,ofile1
+        defw NEGATE,LIT,$0002,BRANCH,ofile2
+.ofile1 defw LIT,$0001
+.ofile2 defw BROPENFILE,EXIT
+
+;Z (OPEN-FILE)  caddr u fam actions -- fileid ior
+    nohead BROPENFILE,docolon
+        defw TWOSWAP,STRTOFF,openf2
+.openf2 pop     hl
+        ex      de,hl
+        ex      (sp),hl ; now BC=filename, DE=actions, HL=fam
+        push    ix
+        push    iy      ; save other registers
+        ld      a,l     ; A=fam
+        ld      h,b
+        ld      l,c     ; HL=filename
+        ld      b,15    ; B=file 15
+        ld      c,a     ; C=fam
+.tryfilenoloop
+        push    bc      ; save registers
+        push    de
+        push    hl
+        ld      iy,DOS_OPEN
+        call    dodos   ; try to open
+        pop     hl
+        pop     de
+        pop     bc
+        jr      c,openokay
+        cp      rc_number
+        jr      nz,realerr      ; if not "file number" error, report it
+        djnz    tryfilenoloop   ; try other file numbers 14->1
+.realerr
+        and     a
+        call    setior
+        ld      hl,-1   ; dummy fileid
+.doneopen
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    hl      ; stack fileid
+        jp      EXIT
+.openokay
+        ld      l,b
+        ld      h,0     ; fileid=file number
+        call    setior
+        jr      doneopen
+
+
+; ======================================================================
+; DELETE-FILE
+;   Deletes the specified file
+; ======================================================================
+
+;X DELETE-FILE  caddr u -- ior
+    head DELETEFILE,11,"DELETE-FILE",docolon,0,0
+        defw STRTOFF,dfile2
+.dfile2 push    de
+        push    ix
+        push    iy
+        ld      h,b
+        ld      l,c
+        ld      iy,DOS_DELETE
+        call    dodos
+        pop     iy
+        pop     ix
+        pop     de
+        call    setior
+        jp      EXIT
+
+
+; ======================================================================
+; READ-FILE and WRITE-FILE
+;   Reads/writes a block of data to the file, returning error in ior.
+;   For READ-FILE, the results should be as follows:
+;       ior<>0          error reading file (u2 bytes read so far)
+;       ior=0, u2=u1    read successful
+;       ior=0, u2<u1    read successful, but end-of-file after u2 bytes
+;       ior=0, u2=0     end-of-file already reached
+; ======================================================================
+
+;X READ-FILE    caddr u1 fileid -- u2 ior
+    head READFILE,9,"READ-FILE",docode,0,0
+        ld      a,c     ; A=fileno
+        pop     bc      ; BC=bytes to read
+        pop     hl      ; HL=address to read to
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=bytes to read
+        ld      b,a     ; B=file number
+        ld      c,0     ; C=use page 0 in segment 3
+        ld      a,d
+        or      e       ; check if asked for 0 bytes, as +3DOS treats as 64K
+        scf
+        ex      de,hl
+        jr      z,readok        ; if 0, finish with HL=u2=0
+        ex      de,hl
+        push    de      ; save bytes to read
+        ld      iy,DOS_READ
+        call    dodos   ; perform the read
+        pop     hl      ; HL=bytes asked for, DE=bytes remaining (if error)
+        jr      c,readok        ; if read was okay, HL=bytes read (u2)
+        and     a
+        sbc     hl,de   ; if error, HL now contains bytes read (=u2)
+        cp      rc_eof
+        jr      nz,readerr
+.readok ld      bc,0    ; ior=0 for no error or EOF
+.doneread
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    hl      ; stack u2
+        next
+.readerr
+        and     a
+        call    setior  ; set ior value
+        jr      doneread
+
+;X WRITE-FILE   caddr u1 fileid -- ior
+    head WRITEFILE,10,"WRITE-FILE",docode,0,0
+        ld      a,c     ; A=fileno
+        pop     bc      ; BC=bytes to write
+        pop     hl      ; HL=address to write to
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=bytes to write
+        ld      b,a     ; B=file number
+        ld      c,0     ; C=use page 0 in segment 3
+        ld      a,d
+        or      e       ; check if asked for 0 bytes, as +3DOS treats as 64K
+        scf
+        jr      z,donewrite     ; if 0, finish with no error
+        ld      iy,DOS_WRITE
+        call    dodos   ; perform the write
+.donewrite
+        call    setior  ; set any error
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        next
+
+
+; ======================================================================
+; READ-LINE and WRITE-LINE
+;   WRITE-LINE simply writes the data specified followed by the system-
+;   dependent end-of-line sequence, and may be defined in terms of
+;   WRITE-FILE (as is the case here for the +3).
+;   READ-LINE reads a maximum of u1 characters of data, terminating if
+;   the system-dependent end-of-line sequence is encountered first. Its
+;   results should be:
+;       ior<>0                  error reading file (u2 bytes read so far)
+;       ior=0, flag=true, u2=u1 read successful, line terminator not found
+;       ior=0, flag=true, u2<u1 read successful, line terminator found
+;       ior=0, flag=false, u2=0 end-of-file already reached
+;   The line terminator should *not* be included in the count u2, although
+;   it may be appended to the end of the buffer. If your system doesn't
+;   include a suitable call it's probably worth modifying the +3 version,
+;   which accepts either CR or LF as the line terminator.
+; ======================================================================
+
+;X READ-LINE    caddr u1 fileid -- u2 flag ior
+    head READLINE,9,"READ-LINE",docode,0,0
+        ld      a,c     ; A=fileno
+        pop     bc      ; BC=u1
+        pop     hl      ; HL=caddr
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      d,b
+        ld      e,c     ; DE=u1
+        ld      b,a     ; B=fileno
+        push    de      ; save maxlength for later calculation of u2
+.rdllp  ld      a,d
+        or      e
+        jr      z,endrl ; move on if no more space in buffer
+        push    bc
+        push    de
+        push    hl
+        ld      iy,DOS_BYTE_READ
+        call    dodos   ; get next byte from file
+        pop     hl
+        pop     de
+        jr      nc,rlerr        ; move on if error
+        jr      z,rlsofteof     ; move on if soft-EOF ($1A)
+        ld      a,c     ; A=byte
+        pop     bc      ; restore B=fileno
+        ld      (hl),a  ; append to buffer
+        inc     hl
+        dec     de
+        cp      13
+        jr      z,iseol ; move on if EOL char (CR)
+        cp      10
+        jr      nz,rdllp        ; loop back if not EOL (LF)
+.iseol  inc     de      ; ignore eol terminator in calculations
+.endrl  pop     hl
+        sbc     hl,de   ; HL=chars read=u2
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    hl      ; stack u2
+        ld      hl,-1
+        push    hl      ; stack flag=true
+        ld      bc,0    ; ior=0
+        next
+.rlerr  pop     bc      ; restore B=fileno
+.rlerr2 pop     hl
+        and     a
+        sbc     hl,de   ; HL=chars read=u2
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        push    hl      ; stack u2
+        ld      hl,0
+        push    hl      ; stack flag=false
+        cp      rc_eof
+        scf
+        jr      z,norlerr
+        ccf             ; Fc=0 if error wasn't EOF, Fc=1 if so (so no error)
+.norlerr
+        call    setior  ; set error value
+        next
+.rlsofteof
+        pop     bc      ; B=file no
+        push    de      ; save registers
+        push    bc
+        ld      iy,DOS_GET_POSITION
+        call    dodos   ; get filepointer EHL
+        dec     hl      ; decrement to rewind to soft-EOF (as not latched)
+        ld      a,h
+        and     l
+        inc     a
+        jr      nz,rlnowrap
+        dec     de
+.rlnowrap
+        pop     bc      ; B=file no
+        ld      iy,DOS_SET_POSITION
+        call    dodos   ; set filepointer back to soft-EOF
+        pop     de      ; restore registers
+        ld      a,rc_eof
+        jr      rlerr2
+
+
+;X WRITE-LINE   caddr u1 fileid -- ior
+;   DUP >R WRITE-FILE
+;   ?DUP 0= IF  addressoflineterm lenoflineterm R@ WRITE-FILE  THEN
+;   R> DROP ; 
+    head WRITELINE,10,"WRITE-LINE",docolon,0,0
+        defw DUP,TOR,WRITEFILE
+        defw QDUP,ZEROEQUAL,QBRANCH,wfile2
+        defw LIT,lineterm,ONE,RFETCH,WRITEFILE
+.wfile2 defw RFROM,DROP,EXIT
+
+.lineterm
+        defb    13
+
+
+; ======================================================================
+; CLOSE-FILE
+;   Closes the file specified
+; ======================================================================
+
+;X CLOSE-FILE   fileid -- ior
+    head CLOSEFILE,10,"CLOSE-FILE",docode,0,0
+        ld      b,c     ; B=fileno
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      iy,DOS_CLOSE
+        call    dodos   ; close the file
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        call    setior  ; set ior value
+        next
+
+
+; ======================================================================
+; FILE-POSITION and FILE-SIZE
+;   Return the current file position and size, respectively, as a double
+;   number.
+; ======================================================================
+
+;X FILE-POSITION        fileid -- ud ior
+    head FILEPOSITION,13,"FILE-POSITION",docode,0,0
+        ld      b,c     ; B=fileno
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      iy,DOS_GET_POSITION
+        call    dodos   ; get position in EHL
+.fpos2  pop     iy      ; restore registers
+        pop     ix
+        ex      (sp),hl ; HL=IP, TOS=low word
+        ex      de,hl
+        ld      h,0
+        push    hl      ; stack high word
+        call    setior  ; set ior value
+        next
+
+;X FILE-SIZE    fileid -- ud ior
+    head FILESIZE,9,"FILE-SIZE",docode,0,0
+        ld      b,c     ; B=fileno
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      iy,DOS_GET_EOF
+        call    dodos   ; get EOF position in EHL
+        push    af
+        inc     hl      ; filesize=EOF position + 1
+        ld      a,h
+        or      l
+        jr      nz,fsize2
+        inc     e
+.fsize2 pop     af
+        jr      fpos2
+
+
+; ======================================================================
+; REPOSITION-FILE and RESIZE-FILE
+;   Sets the current file position and size, respectively, as a double
+;   number. If your OS doesn't support resizing, just return an error
+;   value (on the +3 we cannot resize at all).
+; ======================================================================
+
+;X REPOSITION-FILE      ud fileid -- ior
+    head REPOSITIONFILE,15,"REPOSITION-FILE",docode,0,0
+        ld      a,c     ; A=fileno
+        pop     bc
+        pop     hl      ; CHL=fileposition
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      e,c     ; EHL=fileposition
+        ld      b,a     ; B=fileno
+        ld      iy,DOS_SET_POSITION
+        call    dodos   ; set the filepointer
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        call    setior  ; set ior value
+        next
+
+;X RESIZE-FILE          ud fileid -- ior
+;   DROP 2DROP -(256+21) ;      ; "bad parameter" error
+    head RESIZEFILE,11,"RESIZE-FILE",docolon,0,0
+        defw DROP,TWODROP,LIT,-277,EXIT
+
+
+; ======================================================================
+; FILE-STATUS, FLUSH-FILE and RENAME-FILE
+;   These last three words are the File Extension wordset, and thus are
+;   pretty much optional.
+; FILE-STATUS checks if a file exists and returns system-specific
+;   information on it (on the +3, we just return zero for this)
+; FLUSH-FILE attempts to flush all buffered information (on the +3,
+;   we just flush all drives as we don't know which the file is on)
+; RENAME-FILE renames a file
+; ======================================================================
+
+;X FILE-STATUS          caddr u -- x ior
+;   R/O OPEN-FILE DUP 0=
+;   IF  OVER CLOSE-FILE DROP  THEN
+;   NIP 0 SWAP ;
+    head FILESTATUS,11,"FILE-STATUS",docolon,0,0
+        defw RSLASHO,OPENFILE,DUP,ZEROEQUAL
+        defw QBRANCH,fstat1
+        defw OVER,CLOSEFILE,DROP
+.fstat1 defw NIP,ZERO,SWOP,EXIT
+
+;X FLUSH-FILE           fileid -- ior
+    head FLUSHFILE,10,"FLUSH-FILE",docode,0,0
+        push    de      ; save registers
+        push    ix
+        push    iy
+        ld      b,'A'
+.flush1 push    bc
+        ld      iy,DOS_FLUSH    ; flush each drive in turn
+        call    dodos
+        pop     bc
+        inc     b
+        ld      a,b
+        cp      'Q'
+        jr      c,flush1        ; for drives A-P
+        ld      bc,0    ; always successful
+        pop     iy      ; restore registers
+        pop     ix
+        pop     de
+        next
+
+;X RENAME-FILE          caddr1 u1 caddr2 u2 -- ior
+;   127 MIN STR>$ff DUP 128 + 128 CMOVE
+;   127 MIN STR>$ff <<code>> ;
+    head RENAMEFILE,11,"RENAME-FILE",docolon,0,0
+        defw LIT,127,MIN,STRTOFF
+        defw DUP,LIT,128,PLUS,LIT,128,CMOVE
+        defw LIT,127,MIN,STRTOFF
+        defw renam1
+.renam1 push    ix      ; save registers
+        push    iy
+        ld      hl,usr_zpad     ; HL=original name
+        ld      de,usr_zpad+128 ; DE=new name
+        ld      iy,DOS_RENAME
+        call    dodos   ; rename the file
+        pop     iy      ; restore registers
+        pop     ix
+        call    setior  ; set ior value
+        jp      EXIT
+
+
+endif ; WORDSET_FILE

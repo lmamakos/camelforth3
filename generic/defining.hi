@@ -1,0 +1,118 @@
+; ======================================================================
+; CamelForth: Base System: Defining words (high-level words)
+; ======================================================================
+
+
+;C CREATE   --      create an empty definition
+;   CURDS @ CURNS @ CURDS !    save dataspace, set to namespace
+;   GET-CURRENT @ ,             link field
+;   HERE GET-CURRENT !          update compilation wordlist link
+;   HERE LATEST !               new "latest" link
+;   BL WORD C@ 1+ ALLOT         name field
+;   0 C,                        immediate/fast field
+;   docreate ,CF                code field
+;   HERE 1 CELLS ALLOT          reserve space for pointer to data field
+;   SWAP CURDS !                restore dataspace
+;   HERE SWAP ! ;               store data field address
+    head CREATE,6,"CREATE",docolon,0,0
+if WORDSET_REGIONS
+        defw CURDS,FETCH,CURNS,FETCH,CURDS,STORE
+endif ; WORDSET_REGIONS
+if WORDSET_SEARCHORDER
+        defw GETCURRENT,FETCH,COMMA
+        defw HERE,GETCURRENT,STORE
+else ; WORDSET_SEARCHORDER
+        defw LATEST,FETCH,COMMA
+endif ; WORDSET_SEARCHORDER
+        defw HERE,LATEST,STORE
+        defw BL,WORD,CFETCH,ONEPLUS,ALLOT
+        defw ZERO,CCOMMA
+        defw LIT,docreate,COMMACF
+        defw HERE,ONE,CELLS,ALLOT
+if WORDSET_REGIONS
+        defw SWOP,CURDS,STORE
+endif ; WORDSET_REGIONS
+        defw HERE,SWOP,STORE,EXIT
+
+;Z (DOES>)  --      run-time action of DOES>
+;   R>              adrs of headless DOES> def'n
+;   LATEST @ NFA>CFA    code field to fix up
+;   !CF ;
+    nohead XDOES,docolon
+        defw RFROM,LATEST,FETCH,NFATOCFA,STORECF
+        defw EXIT
+
+;C DOES>    --      change action of latest def'n
+;   COMPILE (DOES>)
+;   dodoes ,CF ; IMMEDIATE
+    head DOES,5,"DOES>",docolon,1,0
+        defw LIT,XDOES,COMMAXT
+        defw LIT,dodoes,COMMACF,EXIT
+
+;C VARIABLE     --      create a variable
+;   CURDS @ RAM                 ; save current dataspace, change to RAM
+;   CREATE 1 CELLS ALLOT
+;   CURDS ! ;                   ; restore dataspace
+    head VARIABLE,8,"VARIABLE",docolon,0,0
+if WORDSET_REGIONS
+        defw CURDS,FETCH,RAM
+endif ; WORDSET_REGIONS
+        defw CREATE,ONE,CELLS,ALLOT
+if WORDSET_REGIONS
+        defw CURDS,STORE
+endif ; WORDSET_REGIONS
+        defw EXIT
+
+;C :        --      begin a colon definition
+;   NSDS CREATE HIDE 1 STATE ! !COLON ;
+    head COLON,1,":",docolon,0,0
+if WORDSET_REGIONS
+        defw NSDS
+endif ; WORDSET_REGIONS
+        defw CREATE,HIDE,ONE,STATE,STORE,STORCOLON
+        defw EXIT
+
+;C ;
+;  REVEAL
+;  FAST? IF  0C3 C,  THEN
+;  ['] EXIT ,  0 STATE ! 0 usr_fastcomp C! ;  IMMEDIATE
+    head SEMICOLON,1,";",docolon,1,0
+        defw REVEAL
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,SEMI2
+        defw LIT,$c3,CCOMMA
+endif ; WORDSET_FASTCODE
+.SEMI2  defw LIT,EXIT,COMMA
+        defw ZERO,STATE,STORE
+if WORDSET_FASTCODE
+        defw ZERO,LIT,usr_fastcomp,CSTORE
+endif ; WORDSET_FASTCODE
+        defw EXIT
+
+;X :NONAME      -- xt           create unnamed colon definition
+;   NSDS
+;   HERE docolon ,CF            get execution token, setup code field
+;   1 STATE ! ;
+    head NONAME,7,":NONAME",docolon,0,0
+if WORDSET_REGIONS
+        defw NSDS
+endif ; WORDSET_REGIONS
+        defw HERE,LIT,docolon,COMMACF
+        defw ONE,STATE,STORE,EXIT       
+
+;X TO           x "<spaces>name" --     set a value
+;   ' >BODY STATE C@ IF  ,LIT POSTPONE !
+;                   ELSE  !  THEN ; IMMEDIATE
+    head TO,2,"TO",docolon,1,0
+        defw TICK,TOBODY,STATE,CFETCH
+        defw QBRANCH,to2
+        defw COMMALIT,LIT,STORE,COMMAXT
+        defw EXIT
+.to2    defw STORE
+.to3    defw EXIT
+
+;Z IS           xt "<spaces>name" --    set a deferred word
+;   POSTPONE TO ; IMMEDIATE
+    head IS,2,"IS",docode,1,0
+        jp TO

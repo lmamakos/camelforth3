@@ -1,0 +1,14 @@
+; ======================================================================
+; CamelForth: User Vars Initial Values: Per-task, system-dependent
+; System: Sprinter
+; ======================================================================
+
+
+; In this file, define the initial values of any extra per-task
+; user-variables you have defined, in the same order as in the
+; ipertask.dep file.
+
+
+;if SPRINTER_WINDOWS
+        defw    usr_windows     ; usr_activewin
+;endif ; SPRINTER_WINDOWS

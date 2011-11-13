@@ -1,0 +1,359 @@
+; ======================================================================
+; CamelForth: Base System: Text interpreter/Parser (high-level words)
+; ======================================================================
+
+
+;C SOURCE   -- adr n    current input buffer
+;   'SOURCE 2@ ;        length is at lower adrs
+    head SOURCE,6,"SOURCE",docolon,0,0
+        defw TICKSOURCE,TWOFETCH,EXIT
+
+
+;X SAVE-INPUT   -- x1...xn n
+;   >IN @  SOURCE                       ; always need >IN and SOURCE
+;   BLK @ 0= IF                         ; ignore SOURCE-ID if BLK<>0
+;   SOURCE-ID CASE
+;      0 OF  0  ENDOF                   ; nothing extra for TIB
+;     -1 OF  0  ENDOF                   ; or EVALUATE strings
+;     2DUP >R SWAP FILE-POSITION THROW ROT 1+ 0 D- 2 R> ; get linestart
+;   ENDCASE
+;   ELSE  0  THEN                       ; nothing extra for block input
+;   SOURCE-ID BLK @                     ; always need SOURCE-ID & BLK
+;   ROT 5 + ;                           ; min 5 items
+    head SAVEINPUT,10,"SAVE-INPUT",docolon,0,0
+        defw TOIN,FETCH,SOURCE
+if WORDSET_BLOCK
+        defw BLK,FETCH,ZEROEQUAL
+        defw QBRANCH,svip6
+endif ; WORDSET_BLOCK
+if WORDSET_FILE
+        defw SOURCEID,TRUE,QBRANCH,svip1
+        defw ZERO,OVER,EQUAL,QBRANCH,svip2,DROP
+        defw ZERO
+.svip1  defw BRANCH,svip7
+.svip2  defw MINUSONE,OVER,EQUAL,QBRANCH,svip4,DROP
+        defw ZERO
+.svip3  defw BRANCH,svip7
+.svip4  defw TWODUP,TOR,SWOP,FILEPOSITION,THROW,ROT,ONEPLUS
+        defw ZERO,DMINUS,LIT,2,RFROM
+        defw DROP
+endif ; WORDSET_FILE
+if WORDSET_BLOCK
+.svip5  defw BRANCH,svip7
+.svip6  defw ZERO
+endif ; WORDSET_BLOCK
+.svip7  defw SOURCEID
+if WORDSET_BLOCK
+        defw BLK,FETCH
+else ; WORDSET_BLOCK
+        defw ZERO                       ; just use 0 instead of BLK
+endif ; WORDSET_BLOCK
+if WORDSET_FILE
+        defw ROT,LIT,5,PLUS
+else ; WORDSET_FILE
+        defw LIT,5
+endif ; WORDSET_FILE
+        defw EXIT
+
+
+;X RESTORE-INPUT        x1...xn n -- flag
+;   ?DUP 0= IF  TRUE EXIT  THEN         ; can't restore a null input
+;   SWAP >R                             ; put BLK on return stack
+;   R@ IF  DUP 5 =                      ; for block input, okay with 5 items
+;   ELSE
+;   OVER CASE
+;     0 OF  DUP 5 =  ENDOF              ; okay with 5 items for TIB
+;    -1 OF  DUP 5 =  ENDOF              ; or for EVALUATE string
+;    >R DUP 7 =                         ; otherwise need 7 items
+;    IF  DROP REPOSITION-FILE THROW     ; reposition to start of line
+;        INPUT-FBUF INPUT-FLEN R@ READ-LINE THROW       ; re-read it
+;        DROP OVER =                    ; true if same line length
+;        R@ 5 ROT                       ; insert fileid & new item count
+;    ELSE  FALSE  THEN                  ; not correct items for file
+;    R>
+;   ENDCASE
+;   THEN  R> ROT ROT                    ; put BLK back
+;   IF  DROP SOURCE-ID >R               ; drop unneeded count, save old ID
+;       BLK !  'SOURCE-ID !             ; restore BLK, SOURCE-ID
+;       BLK @ ?DUP
+;       IF  ROT DROP BLOCK SWAP  THEN   ; for BLK<>0, get valid buffer
+;       'SOURCE 2!  >IN !               ; restore SOURCE and >IN
+;       R@ 0= R@ -1 = OR 0=
+;       IF  R@ CLOSE-FILE THROW  THEN   ; close any current file
+;       R> DROP FALSE
+;   ELSE  FOR  DROP  STEP  TRUE ; discard bad parameters
+;   THEN ;
+    head RESTOREINPUT,13,"RESTORE-INPUT",docolon,0,0
+        defw QDUP,ZEROEQUAL,QBRANCH,rstip1
+        defw TRUE,EXIT
+.rstip1
+if WORDSET_FILE
+        defw SWOP,TOR
+endif ; WORDSET_FILE
+if WORDSET_BLOCK
+        defw RFETCH
+        defw QBRANCH,rstipD
+        defw DUP,LIT,5,EQUAL
+        defw BRANCH,rstip8
+endif ; WORDSET_BLOCK
+if WORDSET_FILE
+.rstipD defw OVER,TRUE,QBRANCH,rstip2
+        defw ZERO,OVER,EQUAL,QBRANCH,rstip3,DROP
+        defw DUP,LIT,5,EQUAL
+.rstip2 defw BRANCH,rstip8
+.rstip3 defw MINUSONE,OVER,EQUAL,QBRANCH,rstip5,DROP
+        defw DUP,LIT,5,EQUAL
+.rstip4 defw BRANCH,rstip8
+.rstip5 defw TOR,DUP,LIT,7,EQUAL
+        defw QBRANCH,rstip6
+        defw DROP,REPOSITIONFILE,THROW
+        defw INPUTFBUF,INPUTFLEN,RFETCH,READLINE,THROW
+        defw DROP,OVER,EQUAL
+        defw RFETCH,LIT,5,ROT
+        defw BRANCH,rstip7
+.rstip6 defw FALSE
+.rstip7 defw RFROM,DROP
+.rstip8 defw RFROM,ROT,ROT
+else ; WORDSET_FILE
+        defw DUP,LIT,5,EQUAL            ; must=5 if no files/blocks
+endif ; WORDSET_FILE
+        defw QBRANCH,rstip9
+        defw DROP
+if WORDSET_FILE
+        defw SOURCEID,TOR
+endif ; WORDSET_FILE
+if WORDSET_BLOCK
+        defw BLK,STORE
+else ; WORDSET_BLOCK
+        defw DROP                       ; just ignore BLK value
+endif ; WORDSET_BLOCK
+        defw TICKSOURCEID,STORE
+if WORDSET_BLOCK
+        defw BLK,FETCH,QDUP,QBRANCH,rstipE
+        defw ROT,DROP,BLOCK,SWOP
+endif ; WORDSET_BLOCK
+.rstipE defw TICKSOURCE,TWOSTORE,TOIN,STORE
+if WORDSET_FILE
+        defw RFETCH,ZEROEQUAL,RFETCH,MINUSONE,EQUAL,OR
+        defw ZEROEQUAL,QBRANCH,rstipC
+        defw RFETCH,CLOSEFILE,THROW
+.rstipC defw RFROM,DROP
+endif ; WORDSET_FILE
+        defw FALSE
+        defw EXIT
+.rstip9 defw TOR
+.rstipA defw DROP,BRSTEP,rstipA
+        defw TRUE
+.rstipB defw EXIT
+
+
+;C (    --                     skip input until )
+;   SOURCE-ID
+;   IF  BEGIN  [CHAR] ) PARSE 2DROP
+;              SOURCE NIP >IN @ =
+;              DUP IF  DROP SOURCE + 1- C@ [CHAR] ) <>
+;                      DUP IF  DROP REFILL  THEN 
+;                  THEN
+;       0= UNTIL
+;   ELSE  [CHAR] ) PARSE 2DROP
+;   THEN ; IMMEDIATE
+    head PAREN,1,"(",docolon,1,0
+if WORDSET_FILE
+        defw SOURCEID,QBRANCH,paren3
+.paren1 defw LIT,$29,PARSE,TWODROP
+        defw SOURCE,NIP,TOIN,FETCH,EQUAL
+        defw DUP
+        defw QBRANCH,paren2
+        defw DROP,SOURCE,PLUS,ONEMINUS,CFETCH,LIT,$29,NOTEQUAL
+        defw DUP
+        defw QBRANCH,paren2
+        defw DROP,REFILL
+.paren2 defw ZEROEQUAL,QBRANCH,paren1
+        defw EXIT
+endif ; WORDSET_FILE
+.paren3 defw LIT,$29,PARSE,TWODROP
+.paren4 defw EXIT
+
+
+;C S"       --         get in-line string
+;   STATE C@
+;   IF  POSTPONE (S") (")
+;   ELSE  [CHAR] " PARSE
+;         usr_stringscr 2DUP C!
+;         CHAR+ SWAP 2DUP 2>R
+;         CMOVE 2R>
+;   THEN ; IMMEDIATE
+    head SQUOTE,2,"S"&$22,docolon,1,0
+if WORDSET_FILE
+        defw STATE,CFETCH
+        defw QBRANCH,squot1
+endif ; WORDSET_FILE
+        defw LIT,XSQUOTE,COMMAXT
+        defw BRQUOTE
+        defw EXIT
+if WORDSET_FILE
+.squot1 defw LIT,$22,PARSE
+        defw LIT,usr_stringscr,TWODUP,CSTORE
+        defw CHARPLUS,SWOP,TWODUP,TWOTOR
+        defw CMOVE,TWORFROM
+.squot2 defw EXIT
+endif ; WORDSET_FILE
+
+
+;X \            -- comments to end of line
+;   BLK @
+;   IF  >IN @ 64 / 1+ 16 MIN 64 *
+;   ELSE  SOURCE NIP
+;   THEN  >IN ! ; IMMEDIATE
+    head BACKSLASH,1,"\",docolon,1,0
+if WORDSET_BLOCK
+        defw BLK,FETCH
+        defw QBRANCH,bslsh1
+        defw TOIN,FETCH,LIT,64,SLASH,ONEPLUS
+        defw LIT,16,MIN,LIT,64,STAR
+        defw BRANCH,bslsh2
+endif ; WORDSET_BLOCK
+.bslsh1 defw SOURCE,NIP
+.bslsh2 defw TOIN,STORE,EXIT
+
+
+;Z NEST-INPUT   xt caddr u id blk --
+;   SAVE-INPUT DUP
+;   BEGIN  ROT >R 1- ?DUP 0= UNTIL >R   ; save current input specification
+;   BLK !  'SOURCE-ID !  'SOURCE 2!     ; set BLK, SOURCE-ID and SOURCE
+;   CATCH                               ; interpret single/multiple
+;   R> DUP
+;   BEGIN  R> ROT ROT 1- ?DUP 0=  UNTIL
+;   RESTORE-INPUT                       ; restore old input specification
+;   IF  -4094 THROW  THEN               ; exception -4094 if unable to
+;   THROW ;                             ; reTHROW any interpretation exception
+    nohead NESTINPUT,docolon
+        defw SAVEINPUT,DUP
+.ninpt2 defw ROT,TOR,ONEMINUS,QDUP,ZEROEQUAL,QBRANCH,ninpt2,TOR
+if WORDSET_BLOCK
+        defw BLK,STORE
+else ; WORDSET_BLOCK
+        defw DROP                       ; ignore blk item if not using blocks
+endif ; WORDSET_BLOCK
+        defw TICKSOURCEID,STORE,TICKSOURCE,TWOSTORE
+        defw CATCH
+        defw RFROM,DUP
+.ninpt3 defw RFROM,ROT,ROT,ONEMINUS,QDUP,ZEROEQUAL,QBRANCH,ninpt3
+        defw RESTOREINPUT
+        defw QBRANCH,ninpt1
+        defw LIT,-4094,THROW
+.ninpt1 defw THROW,EXIT
+
+
+;C EVALUATE  i*x c-addr u -- j*x  interprt string
+;   ['] INTERPRET  ROT ROT -1 0  NEST-INPUT ;
+    head EVALUATE,8,"EVALUATE",docolon,0,0
+        defw LIT,INTERPRET,ROT,ROT,MINUSONE,ZERO
+        defw NESTINPUT,EXIT
+
+;Z INTERPRETK           --      interpret from keyboard
+;   CR 0 BLK !  0 'SOURCE-ID !
+;   REFILL DROP                 \ always TRUE with keyboard source
+;   INTERPRET ;
+    nohead INTERPRETK,docolon
+        defw CRR
+if WORDSET_BLOCK
+        defw ZERO,BLK,STORE
+endif ; WORDSET_BLOCK
+        defw ZERO,TICKSOURCEID,STORE
+        defw REFILL,DROP,INTERPRET,EXIT
+
+
+;C QUIT     --    R: i*x --    outer interpreter
+;   R0 RP!  0 STATE ! 0 usr_fastcomp C!
+;   BEGIN  ['] INTERPRETK CATCH ?DUP
+;          IF  CASE  -1 OF  ENDOF
+;                    -2 OF  ABORT"S 2@ TYPE  ENDOF
+;                    DUP ." Exception # " .
+;              ENDCASE
+;              REVEAL 0 STATE ! 0 usr_fastcomp C! FORTH
+;          ELSE  STATE C@ 0= IF  ."  ok"  THEN
+;          THEN
+;   AGAIN ;
+    head QUIT,4,"QUIT",docolon,0,0
+        defw R0,RPSTORE
+.QUIT2  defw ZERO,STATE,STORE
+if WORDSET_FASTCODE
+        defw ZERO,LIT,usr_fastcomp,CSTORE
+endif ; WORDSET_FASTCODE
+.QUIT1  defw LIT,INTERPRETK
+        defw CATCH,QDUP
+        defw QBRANCH,QUIT11
+        defw TRUE,QBRANCH,QUIT5
+        defw MINUSONE,OVER,EQUAL,QBRANCH,QUIT6,DROP
+.QUIT5  defw BRANCH,QUIT8
+.QUIT6  defw LIT,-2,OVER,EQUAL,QBRANCH,QUIT10,DROP
+        defw ABORTQS,TWOFETCH,TYPE
+.QUIT9  defw BRANCH,QUIT8
+.QUIT10 defw DUP,XSQUOTE
+        defm 12&"Exception # "
+        defw TYPE,DOT
+        defw DROP
+.QUIT8  defw REVEAL
+if WORDSET_SEARCHORDER
+        defw FORTH
+endif ; WORDSET_SEARCHORDER
+        defw BRANCH,QUIT2
+.QUIT11 defw STATE,CFETCH,ZEROEQUAL,QBRANCH,QUIT1
+        defw XSQUOTE
+        defm 3&" ok"
+        defw TYPE
+.QUIT7  defw BRANCH,QUIT1         ; eternal loop
+
+;Z CAMEL                --              Cold start for CamelForth
+;   CINIT ." Z88 CamelForth vX.YZ"
+;   QUIT ;
+    head CAMEL,5,"CAMEL",docolon,0,0
+        defw CINIT
+        defw LIT,signon_msg,LIT,signon_msgend-signon_msg,TYPE
+        defw QUIT,EXIT
+
+;C '    -- xt           find word in dictionary
+;   BL WORD FIND
+;   0= IF  -13 THROW  THEN ;
+    head TICK,1,"'",docolon,0,0
+        defw BL,WORD,FIND,ZEROEQUAL
+        defw QBRANCH,tick2,LIT,-13,THROW
+.tick2  defw EXIT
+
+
+;C CHAR   -- char           parse ASCII character
+;   BL WORD 1+ C@ ;
+    head CHAR,4,"CHAR",docolon,0,0
+        defw BL,WORD,ONEPLUS,CFETCH,EXIT
+
+;C [CHAR]   --          compile character literal
+;   CHAR  ,LIT ; IMMEDIATE
+    head BRACCHAR,6,"[CHAR]",docolon,1,0
+        defw CHAR,COMMALIT,EXIT
+
+;Z (S")     -- c-addr u   run-time code for S"
+;   R> COUNT 2DUP + ALIGNED >R  ;
+    nohead XSQUOTE,docolon
+        defw RFROM,COUNT,TWODUP,PLUS,TOR
+        defw EXIT
+
+;Z (")          "ccc<quote>" --
+;   [CHAR] " PARSE
+;   DUP C, HERE SWAP DUP ALLOT CMOVE ;
+    nohead BRQUOTE,docolon
+        defw LIT,$22,PARSE
+        defw DUP,CCOMMA,HERE,SWOP,DUP,ALLOT,CMOVE,EXIT
+
+;C ."       --         compile string to print
+;   POSTPONE S"  POSTPONE TYPE ; IMMEDIATE
+    head DOTQUOTE,2,"."&$22,docolon,1,0
+        defw SQUOTE
+        defw LIT,TYPE,COMMAXT
+        defw EXIT
+
+;X .(           --      display comments
+;   [CHAR] ) PARSE TYPE ; IMMEDIATE
+    head DOTPAREN,2,".(",docolon,1,0
+        defw LIT,$29,PARSE,TYPE,EXIT
+

@@ -1,0 +1,48 @@
+if WORDSET_FASTCODE
+
+; ======================================================================
+; CamelForth: Fast code compilation (high-level words)
+; ======================================================================
+
+
+;Z FCODE        "<spaces>name" -- cfa           Create "fast" code definition
+;   CODE HERE ;
+    head FCODE,5,"FCODE",docolon,0,0
+if WORDSET_TOOLS
+        defw CODE
+else ; WORDSET_TOOLS
+if WORDSET_REGIONS
+        defw NSDS
+endif ; WORDSET_REGIONS
+        defw CREATE,LIT,-5,ALLOT,EXIT
+endif ; WORDSET_TOOLS
+        defw HERE,EXIT
+
+;Z FNEXT        cfa --                          Finish "fast" code definition
+;   HERE OVER - SWAP 1 CHARS - C! NEXT ;
+    head FNEXT,5,"FNEXT",docolon,0,0
+        defw HERE,OVER,MINUS,SWOP,ONEMINUS,CSTORE
+if WORDSET_TOOLS
+        defw NEXT
+else ; WORDSET_TOOLS
+        defw LIT,$0C3,CCOMMA
+        defw LIT,next_code,COMMA,EXIT
+endif ; WORDSET_TOOLS
+        defw EXIT
+
+;Z {            --                              Start inlining fast code
+;    1 usr_fastcomp C!
+;    HERE CELL+ , ; IMMEDIATE
+    head LCURLY,1,"{",docolon,1,0
+        defw ONE,LIT,usr_fastcomp,CSTORE
+        defw HERE,CELLPLUS,COMMA,EXIT
+
+;Z }            --                              End inlining fast code
+;    0 usr_fastcomp C!
+;    CD C, ['] (ENDFAST) , ; IMMEDIATE
+    head RCURLY,1,"}",docolon,1,0
+        defw ZERO,LIT,usr_fastcomp,CSTORE
+        defw LIT,$cd,CCOMMA,LIT,BRENDFAST,COMMA,EXIT
+
+
+endif ; WORDSET_FASTCODE

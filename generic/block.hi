@@ -1,0 +1,156 @@
+if WORDSET_BLOCK
+
+; ======================================================================
+; CamelForth: ANS Block (& Extension) wordsets (high-level words)
+; ======================================================================
+
+
+; User variables (initially zero)
+;  'BUFFER              ; address of block buffer data structure or zero
+;  BLOCK-IDS            ; IDs of files containing blocks (4 cells or zero)
+;  #BUFS                ; number of buffers 1..4
+
+; The block buffer data structure is as follows:
+;  +0 (4) Buffer MRU list
+;  +4 (8) Block number for each buffer (or 0) with bit 15=update flag
+; +12 (x) 1024 bytes per block buffer
+
+    nohead TICKBUFFER,docon
+        defw usr_tickbuffer
+
+    nohead BLOCKID,docon
+        defw usr_blockids
+
+    nohead NUMBUFS,docon
+        defw usr_numbufs
+
+;X BLK          -- a-addr
+    head BLK,3,"BLK",docon,0,0
+        defw usr_blk
+
+; 1-4 block buffers are allocated in RAM with BLKS. EMPTY-BUFFERS is used by
+; BLKS and COLD to initialise the structure.
+; If any attempt to access blocks is made before this, exception -35
+; is THROWn. Interpretation words using blocks may THROW implementation-
+; defined file exceptions.
+
+
+; BLKS ( n -- )
+;   'BUFFER @ OVER 1- 3 U> OR
+;   IF  -4092 THROW  THEN       ; exception if blocks already allocated
+;   DUP #BUFS C!
+;   CURDS @ RAM HERE 'BUFFER !          ; store address of structure in RAM
+;   SWAP 10 LSHIFT 12 + ALLOT           ; allocate region
+;   CURDS ! EMPTY-BUFFERS ;             ; reset dataspace & initialise struct
+    head BLKS,4,"BLKS",docolon,0,0
+        defw TICKBUFFER,FETCH,OVER,ONEMINUS,LIT,3,UGREATER,OR
+        defw QBRANCH,blks1
+        defw LIT,-4092,THROW
+.blks1  defw DUP,NUMBUFS,CSTORE
+if WORDSET_REGIONS
+        defw CURDS,FETCH,RAM
+endif ; WORDSET_REGIONS
+        defw HERE,TICKBUFFER,STORE
+if WORDSET_REGIONS
+        defw SWOP
+endif ; WORDSET_REGIONS
+        defw LIT,10,LSHIFT,LIT,12,PLUS,ALLOT
+if WORDSET_REGIONS
+        defw CURDS,STORE
+endif ; WORDSET_REGIONS
+        defw EMPTYBUFFERS,EXIT
+
+; Four block mappings are available, with n as follows:
+;  n=0  blocks     1...4096
+;  n=1  blocks  4097...8192
+;  n=2  blocks  8193..12288
+;  n=3  blocks 12289..16384
+
+;Z MAP          caddr u n --            Map range of blocks to a file
+;   DUP UNMAP
+;   >R  R/W OPEN-FILE THROW  BLOCKID R> 2* + ! ;
+    head MAP,3,"MAP",docolon,0,0
+        defw DUP,UNMAP
+        defw TOR,RSLASHW,OPENFILE,THROW
+        defw BLOCKID,RFROM,TWOSTAR,PLUS,STORE,EXIT
+
+;Z UNMAP        n --                    Unmap file from range of blocks
+;   DUP 3 U> IF  -35 THROW  THEN        exception -35 if invalid block range
+;   FLUSH
+;   2* BLOCKID + DUP @
+;   ?DUP IF  CLOSE-FILE THROW  THEN
+;   0 SWAP ! ;
+    head UNMAP,5,"UNMAP",docolon,0,0
+        defw DUP,LIT,3,UGREATER,QBRANCH,unmap2
+        defw LIT,-35,THROW
+.unmap2 defw FLUSH
+        defw TWOSTAR,BLOCKID,PLUS,DUP,FETCH
+        defw QDUP,QBRANCH,unmap1
+        defw CLOSEFILE,THROW
+.unmap1 defw ZERO,SWOP,STORE,EXIT
+
+;Z BLOCK-SEEK   u -- fileid             Seek to a block
+;   BLOCKS? 1- 4 NSPLIT
+;   2* BLOCKID + @ >R
+;   1024 UM* R@ REPOSITION-FILE THROW
+;   R> ;
+    nohead BLOCKSEEK,docolon
+        defw BLOCKSQ
+        defw ONEMINUS,LIT,4,NSPLIT
+        defw TWOSTAR,BLOCKID,PLUS,FETCH,TOR
+        defw LIT,1024,UMSTAR,RFETCH,REPOSITIONFILE,THROW
+        defw RFROM
+        defw EXIT
+
+;X SAVE-BUFFERS
+;   BLOCKS? 
+;   #BUFS C@ 0 DO  I SAVEBUF  LOOP ;
+    head SAVEBUFFERS,12,"SAVE-BUFFERS",docolon,0,0
+        defw BLOCKSQ
+        defw NUMBUFS,CFETCH,ZERO,XDO
+.saveb1 defw II,SAVEBUF,XLOOP,saveb1
+        defw EXIT
+
+;X FLUSH
+;   SAVE-BUFFERS EMPTY-BUFFERS ;
+    head FLUSH,5,"FLUSH",docolon,0,0
+        defw SAVEBUFFERS,EMPTYBUFFERS,EXIT
+
+;X BUFFER       u -- addr
+;   FINDBUF DROP ;
+    head BUFFER,6,"BUFFER",docolon,0,0
+        defw FINDBUF,DROP
+        defw EXIT
+
+;X BLOCK        u -- addr
+;   DUP FINDBUF
+;   IF  NIP
+;   ELSE  TUCK 1024 ROT BLOCK-SEEK READ-FILE THROW DROP
+;   THEN ;
+    head BLOCK,5,"BLOCK",docolon,0,0
+        defw DUP,FINDBUF
+        defw QBRANCH,block1
+        defw NIP,EXIT
+.block1 defw TUCK,LIT,1024,ROT
+        defw BLOCKSEEK,READFILE,THROW,DROP
+        defw EXIT
+
+;X LOAD         i*x u -- j*x
+;   >R
+;   ['] INTERPRET R@ BLOCK 1024 0 R>
+;   NEST-INPUT ; 
+    head LOAD,4,"LOAD",docolon,0,0
+        defw TOR
+        defw LIT,INTERPRET,RFETCH
+        defw BLOCK,LIT,1024,ZERO,RFROM
+        defw NESTINPUT,EXIT
+
+;X THRU         i*x u1 u2 -- j*x
+;   1+ SWAP DO  I LOAD  LOOP ;
+    head THRU,4,"THRU",docolon,0,0
+        defw ONEPLUS,SWOP,XDO
+.thru1  defw II,LOAD,XLOOP,thru1
+        defw EXIT
+
+
+endif ; WORDSET_BLOCK

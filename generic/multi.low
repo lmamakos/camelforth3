@@ -1,0 +1,115 @@
+if WORDSET_MULTI
+
+; ======================================================================
+; CamelForth: Multiprogramming (low-level words)
+; ======================================================================
+
+; Words that normally execute PAUSE are:
+;   EKEY (every 10ms)
+;   MS (every 10 ms)
+;   REFILL (every block or file read)
+;   GFILL/GSHADE/GPATTERN (every line) (Z88-specific)
+;   GELLIPSE/GCIRCLE (every "step") (Z88-specific)
+
+
+;Z LINK         ( -- addr )             Variable containing link to next task
+    head LINK,4,"LINK",docode,0,linkn-linkf
+.linkf  push bc
+        push iy
+        pop hl
+        ld bc,usr_link
+        add hl,bc
+        ld b,h
+        ld c,l
+.linkn
+        next
+
+
+; Separate versions of EKEY are provided for single and multi-tasked
+; environments; the single version uses OS_IN and therefore allows the Z88
+; to time out and switch off as normal. The multi version uses OS_TIN and
+; therefore never times out.
+
+;Z SINGLE       ( -- )                  Disable multitasking
+;   ['] NOOP IS PAUSE
+;   ['] EKEYS IS EKEY ;
+    head SINGLE,6,"SINGLE",docode,0,0
+        ld hl,NOOP
+        ld (usr_pause),hl
+        ld hl,EKEYS
+        ld (usr_ekey),hl
+        next
+
+;Z MULTI        ( -- )                  Enable multitasking
+;   ['] (PAUSE) IS PAUSE
+;   ['] EKEYM IS EKEY ;
+    head MULTI,5,"MULTI",docode,0,0
+        ld hl,BRPAUSE
+        ld (usr_pause),hl
+        ld hl,EKEYM
+        ld (usr_ekey),hl
+        next
+
+
+; On most bank-switched Z80 systems, it would be dangerous to move the stack
+; around willy-nilly, so if BANKSWITCHED is defined, the stack for each task
+; is always copied into the same place. Generally speaking, the data stack is
+; going to be far smaller than the 128 cells allowed, so we take the trouble
+; to calculate the actual size we need to transfer.
+
+;Z (PAUSE)                              Switch to next task
+    nohead BRPAUSE,docode
+        push bc                         ; save TOS
+        push ix                         ; save RP
+        push de                         ; save IP
+        ld hl,0
+        add hl,sp
+        ld (iy+usr_ticksp),l            ; store SP into task's 'SP
+        ld (iy+usr_ticksp+1),h
+
+if BANKSWITCHED
+        ex de,hl
+        ld hl,(initsp)
+        and a
+        sbc hl,de
+        ld b,h
+        ld c,l                          ; BC=size of stack to save
+        ld hl,(initsp)
+        dec hl                          ; HL=initsp-1, top address to save
+        ld e,(iy+usr_s0)
+        ld d,(iy+usr_s0+1)
+        dec de
+        lddr                            ; copy stack from seg 0 into task space
+endif ; BANKSWITCHED
+
+        ld l,(iy+usr_link)
+        ld h,(iy+usr_link+1)
+        push hl
+        pop iy                          ; set IY to UP of next task in chain
+        ld l,(iy+usr_ticksp)
+        ld h,(iy+usr_ticksp+1)
+        ld sp,hl                        ; get new task's SP from 'SP
+
+if BANKSWITCHED
+        ex de,hl
+        ld hl,(initsp)
+        and a
+        sbc hl,de
+        ld b,h
+        ld c,l                          ; BC=size of stack to restore
+        ld l,(iy+usr_s0)
+        ld h,(iy+usr_s0+1)
+        dec hl
+        ld de,(initsp)
+        dec de
+        lddr                            ; copy stack from task space into seg 0
+endif ; BANKSWITCHED
+
+        pop de                          ; restore IP
+        pop ix                          ; restore RP
+        pop bc                          ; restore TOS
+        innext
+
+
+endif ; WORDSET_MULTI
+

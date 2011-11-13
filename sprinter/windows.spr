@@ -1,0 +1,380 @@
+; ======================================================================
+; CamelForth: Text-windowing (Sprinter-specific)
+; ======================================================================
+
+
+;Z SETMODE     x --    sets video mode ($02/$03/$81/$82 + $0100 if screen 1)
+    head SETMODE,7,"SETMODE",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      a,c
+        ld      c,DSS_SETVMOD
+        rst     DSS
+        pop     de
+        pop     ix
+        pop     iy
+        pop     bc
+        next
+
+;Z GETMODE      -- x    gets video mode (as above)
+    head GETMODE,7,"GETMODE",docode,0,0
+        push    bc
+        push    iy
+        push    ix
+        push    de
+        ld      c,DSS_GETVMOD
+        rst     DSS
+        ld      c,a
+        pop     de
+        pop     ix
+        pop     iy
+        next
+
+;Z SCREEN       x --    sets active screen (0/1)
+    head SCREEN,6,"SCREEN",docode,0,0
+        push    iy
+        push    ix
+        push    de
+        ld      b,c
+        ld      c,DSS_SELPAGE
+        rst     DSS
+        pop     de
+        pop     ix
+        pop     iy
+        pop     bc
+        next
+
+;Z WINDOW   id --       sets active window
+    head WINDOW,6,"WINDOW",docode,0,0
+        ld      a,c
+        and     7
+        add     a,a
+        add     a,a
+        add     a,a
+        ld      c,a
+        ld      b,0             ; BC=8*id
+        ld      hl,usr_windows
+        add     hl,bc
+        ld      (iy+usr_activewin),l
+        ld      (iy+usr_activewin+1),h
+        pop     bc
+        next
+
+;Z WINDOW?  -- w h id   gets active window details
+    head WINDOWQ,7,"WINDOW?",docode,0,0
+        push    bc
+        push    iy
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        push    hl
+        pop     iy
+        ld      a,(iy+sp_limitx)
+        inc     a
+        sub     (iy+sp_originx)
+        ld      c,a
+        ld      b,0             ; BC=w
+        ld      a,(iy+sp_limity)
+        inc     a
+        sub     (iy+sp_originy) ; A=h
+        pop     iy
+        push    bc
+        ld      c,a
+        push    bc
+        ld      bc,usr_windows
+        and     a
+        sbc     hl,bc           ; HL=8*id
+        ld      a,l
+        srl     a
+        srl     a
+        srl     a
+        ld      c,a
+        ld      b,0             ; BC=id
+        next
+
+;Z ATTRIB       x --    sets attribute for current window
+    head ATTRIB,6,"ATTRIB",docode,0,0
+        ld      a,c
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        ld      bc,sp_attr
+        add     hl,bc
+        ld      (hl),a
+        pop     bc
+        next
+                
+;Z OPENWINDOW   x y w h --   defines current window and clears it
+    head OPENWINDOW,10,"OPENWINDOW",docode,0,0
+        ld      a,c
+        pop     bc              ; C=w
+        ld      b,a             ; B=h
+        pop     hl
+        ld      a,l
+        pop     hl              ; L=x
+        ld      h,a             ; H=y
+        push    iy
+        push    de
+        ld      e,(iy+usr_activewin)
+        ld      d,(iy+usr_activewin+1)
+        push    de
+        pop     iy
+        pop     de
+        ld      (iy+sp_originx),l
+        ld      (iy+sp_originy),h
+        ld      (iy+sp_cursorx),l
+        ld      (iy+sp_cursory),h
+        add     hl,bc
+        dec     h
+        dec     l
+        ld      (iy+sp_limitx),l
+        ld      (iy+sp_limity),h
+        pop     iy
+        ld      a,12
+        call    sprinter_charout        ; clear the window
+        pop     bc
+        next
+
+;Z TITLEBAR     x --    display title bar "x" wide
+;   ?DUP IF  FOR  196 EMIT  STEP  THEN ;
+   nohead TITLEBAR,docolon
+        defw    QDUP,QBRANCH,tbar2
+        defw    TOR
+.tbar1  defw    LIT,196,EMIT,BRSTEP,tbar1
+.tbar2  defw    EXIT
+
+;Z OPENTITLED   x y w h c u --  defines current window with title bar
+;   2>R 2OVER 2OVER OPENWINDOW          open window and clear it
+;   OVER 2R> ROT OVER - 2 -             number of '-'s to output in total
+;   218 EMIT DUP 2/ TITLEBAR >R         output left-hand bar
+;   TYPE                                output title
+;   R> 1+ 2/ TITLEBAR 191 EMIT          output right-hand bar
+;   ROT 1+ ROT ROT 1- OPENWINDOW ;      re-open window excluding top line
+    head OPENTITLED,10,"OPENTITLED",docolon,0,0
+        defw    TWOTOR,TWOOVER,TWOOVER,OPENWINDOW
+        defw    OVER,TWORFROM,ROT,OVER,MINUS,LIT,2,MINUS
+        defw    LIT,218,EMIT,DUP,TWOSLASH,TITLEBAR,TOR
+        defw    TYPE
+        defw    RFROM,ONEPLUS,TWOSLASH,TITLEBAR,LIT,191,EMIT
+        defw    ROT,ONEPLUS,ROT,ROT,ONEMINUS,OPENWINDOW
+        defw    EXIT
+
+;Z OPENPOPUP    x y w h c u --  defines boxed window with title bar
+;   2>R 2OVER 2OVER 2R> OPENTITLED      open titled window
+;   DUP 2 - 1 MAX                       number of middle lines
+;   FOR  179 EMIT OVER 2 - SPACES 179 EMIT  STEP
+;                                       output middle lines
+;   192 EMIT OVER 2 - TITLEBAR 217 EMIT output bottom line
+;   2SWAP 1+ SWAP 1+ SWAP 2SWAP         redefine window origin
+;   2 - SWAP 2 - SWAP                   and size
+;   OPENWINDOW ;                        finally reopen
+    head OPENPOPUP,9,"OPENPOPUP",docolon,0,0
+        defw    TWOTOR,TWOOVER,TWOOVER,TWORFROM,OPENTITLED
+        defw    DUP,LIT,2,MINUS,ONE,MAX
+        defw    TOR
+.popup1 defw    LIT,179,EMIT,OVER,LIT,2,MINUS,SPACES,LIT,179,EMIT,BRSTEP,popup1
+        defw    LIT,192,EMIT,OVER,LIT,2,MINUS,TITLEBAR,LIT,217,EMIT
+        defw    TWOSWAP,ONEPLUS,SWOP,ONEPLUS,SWOP,TWOSWAP
+        defw    LIT,2,MINUS,SWOP,LIT,2,MINUS,SWOP
+        defw    OPENWINDOW,EXIT
+
+
+; ======================================================================
+; The window I/O routines
+; ======================================================================
+
+; The terminal character output routine, called by the charout.frg fragment
+; We support the following control characters:
+;   8 cursor left (wrappable)
+;   9 cursor right (wrappable)
+;  12 clear window
+;  13 carriage return
+
+; The data required for each window
+
+defvars 0 {
+        sp_originx      ds.b    1       ; min col
+        sp_originy      ds.b    1       ; min line
+        sp_limitx       ds.b    1       ; max col
+        sp_limity       ds.b    1       ; max line
+        sp_cursorx      ds.b    1       ; col
+        sp_cursory      ds.b    1       ; line
+        sp_attr         ds.b    1       ; attribute byte to display
+        sp_dummy        ds.b    1       ; dummy, makes up to 8 bytes per window
+}
+
+.sprinter_charout
+        push    iy
+        push    ix
+        push    hl
+        push    de
+        push    bc
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        push    hl
+        pop     iy
+        ld      d,(iy+sp_cursory)
+        ld      e,(iy+sp_cursorx)
+        ld      c,a             ; save char
+        call    validate_pos    ; DE=validated position
+        ld      a,c             ; A=char
+        cp      out_char_left
+        jr      z,do_char_left
+        cp      out_char_right
+        jr      z,do_char_right
+        cp      12
+        jr      z,do_char_clear
+        cp      13
+        jr      z,do_char_newline
+        push    de
+        ld      b,(iy+sp_attr)  ; B=attribute
+        push    iy
+        ld      c,DSS_WRCHAR
+        rst     DSS             ; output character
+        pop     iy
+        pop     de
+.do_char_right
+        inc     e               ; update position
+.move_cursor
+        ld      (iy+sp_cursory),d
+        ld      (iy+sp_cursorx),e
+.endcharout
+        pop     bc
+        pop     de
+        pop     hl
+        pop     ix
+        pop     iy
+        ret
+.do_char_left
+        ld      a,e
+        cp      (iy+sp_originx)
+        jr      z,left_wrap
+        dec     e               ; update position
+        jr      move_cursor
+.left_wrap
+        ld      a,d
+        cp      (iy+sp_originy)
+        jr      z,move_cursor   ; do nothing if at top left
+        ld      a,(iy+sp_limitx)
+        ld      e,a             ; E=rightmost column
+        dec     d               ; up one line
+        jr      move_cursor
+.do_char_newline
+        ld      e,(iy+sp_originx) ; start of line
+        inc     d               ; next line
+        jr      move_cursor
+.do_char_clear
+        ld      d,(iy+sp_originy)
+        ld      e,(iy+sp_originx)
+        ld      (iy+sp_cursory),d       ; reset the cursor position
+        ld      (iy+sp_cursorx),e
+        ld      h,(iy+sp_limity)
+        inc     h
+        ld      l,(iy+sp_limitx)
+        inc     l
+        and     a
+        sbc     hl,de           ; H=height, L=width
+        ld      b,(iy+sp_attr)  ; B=attribute
+        ld      a,' '
+                                ; don't bother to save IY as we're done
+        ld      c,DSS_CLEAR
+        rst     DSS             ; clear the window
+        jr      endcharout
+
+.validate_pos
+        ld      a,(iy+sp_limitx)
+        cp      e
+        jr      nc,columnokay
+        ld      e,(iy+sp_originx)
+        inc     d
+.columnokay
+        ld      a,(iy+sp_limity)
+        cp      d
+        jr      nc,rowokay
+        dec     d
+        push    bc
+        push    de
+        ld      d,(iy+sp_originy)
+        ld      e,(iy+sp_originx)
+        ld      h,(iy+sp_limity)
+        inc     h
+        ld      l,(iy+sp_limitx)
+        inc     l
+        and     a
+        sbc     hl,de           ; H=height, L=width
+        push    de
+        push    hl
+        ld      b,1
+        ld      a,b             ; bottom row clearing doesn't work as expected
+        push    iy
+        ld      c,DSS_SCROLL
+        rst     DSS
+        pop     iy
+        pop     hl
+        pop     de
+        ld      d,(iy+sp_limity)
+        ld      h,1             ; 1 line to clear at bottom
+        ld      b,(iy+sp_attr)  ; B=attribute
+        ld      a,' '
+        push    iy
+        ld      c,DSS_CLEAR
+        rst     DSS             ; clear the line
+        pop     iy
+        pop     de
+        pop     bc
+.rowokay
+        ld      (iy+sp_cursory),d
+        ld      (iy+sp_cursorx),e
+        ret
+
+
+; Cursor hide/show
+
+.sprinter_cursor
+        push    iy
+        push    ix
+        push    hl
+        push    de
+        push    bc
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        push    hl
+        pop     iy
+        ld      d,(iy+sp_cursory)
+        ld      e,(iy+sp_cursorx)
+        call    validate_pos
+        push    iy
+        ld      c,DSS_RDCHAR
+        rst     DSS             ; read the existing character
+        pop     iy
+        ld      e,a
+        ld      a,b
+        and     7               ; A=existing ink colour, low 3 bits
+        rlca
+        rlca
+        rlca
+        rlca
+        ld      d,a             ; D=new paper colour
+        ld      a,b
+        rrca
+        rrca
+        rrca
+        rrca
+        and     7               ; A=existing paper colour
+        ld      c,a             ; C=new ink colour
+        ld      a,b
+        and     @10001000       ; A=blink/bright
+        or      d               ; combine paper
+        or      c               ; combine ink
+        ld      b,a             ; B=attributes
+        ld      a,e             ; A=char
+        ld      d,(iy+sp_cursory)
+        ld      e,(iy+sp_cursorx)
+                                ; not bothering to save IY as we're finished now
+        ld      c,DSS_WRCHAR
+        rst     DSS             ; rewrite character
+        pop     bc
+        pop     de
+        pop     hl
+        pop     ix
+        pop     iy
+        ret

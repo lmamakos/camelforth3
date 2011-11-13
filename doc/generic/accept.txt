@@ -1,0 +1,79 @@
+ACCEPT
+======
+
+One of the most powerful words in CamelForth is the line input routine, ACCEPT
+which goes beyond the requirements of the ANS definition.
+
+Editing facilities
+------------------
+The following editing keys are provided in the standard ACCEPT routine:
+<<SYSDEP>>
+  [DEL]
+    Delete character to left of cursor 
+  [LEFT] 
+    Move cursor left 
+  [RIGHT] 
+    Move cursor right 
+  <>[LEFT] 
+    Move cursor to start of line 
+  <>[RIGHT] 
+    Move cursor to end of line 
+  [CAPS] 
+    Switch caps lock mode 
+  [ENTER] 
+    Terminate input 
+<</SYSDEP>>
+
+Initial input
+-------------
+By specifying the length of the input buffer as negative, ACCEPT will use the
+current contents of the buffer as the initial input, placing the cursor after 
+the last non-space character. Try this as an example:
+
+    PAD 80 BLANK
+    S" edit me" PAD SWAP CMOVE
+    PAD -80 ACCEPT
+
+Extending editing facilities
+----------------------------
+The deferred word (ACC_EVT) is executed whenever a key event occurs that is
+not normally handled by ACCEPT. It is normally used to implement application
+command codes, together with its equivalent for KEY, (KEY).
+
+You can also use this word to extend ACCEPTs editing facilities, by
+manipulating the stack contents. You should be careful to ensure that the
+screen properly reflects your changes, using characters <<SYSDEP>>8 and 9
+to properly reposition the cursor. The stack effects should be:
+
+    (ACC_EVT)  ( maxlen curlen addr pos eventcode -- maxlen curlen' addr pos' )
+
+For example, the following will replace the character under the cursor with
+an asterisk if you press the TAB key, and beep for all other unhandled events:
+
+    : MYHANDLER
+       9 =
+       IF  2DUP + [CHAR] * SWAP C! [CHAR] * EMIT 8 EMIT  ELSE  7 EMIT  THEN ;
+    ' MYHANDLER IS (ACC_EVT)
+
+The default word for (ACC_EVT) is DROP which effectively silently discards the 
+event code.
+
+<<SYSDEP>> WORDING OF THIS SECTION MAY NEED ALTERATION:
+Mail and other events
+---------------------
+A second deferred word, (ACC_MAIL) is executed firstly when ACCEPT starts, and
+then on every occasion that the application may have been preempted. As it's 
+name implies, this is intended mainly to allow any new mail received to be 
+placed in the buffer, but you could use it for other purposes. The stack
+effects for this word should be:
+
+    (ACC_MAIL)  ( maxlen curlen addr pos -- maxlen curlen' addr pos' )
+
+The default word for (ACC_MAIL) is NOOP which does nothing.
+
+Other considerations
+--------------------
+A character-sized variable INACC? is available to determine whether the
+current input word is ACCEPT or not. This variable is properly nested, and
+is set to false when (ACC_EVT) is executed, to ensure it is valid if this
+invokes a further input word.

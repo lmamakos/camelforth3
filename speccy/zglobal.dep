@@ -1,0 +1,20 @@
+; ======================================================================
+; CamelForth: User Vars: Global, zero-initialised, system-dependent
+; System: ZX Spectrum (generic 48K+)
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; global (shared across tasks) and zero-initialised.
+
+
+defvars usr_zdepglobal {
+
+; List your user variables here
+
+
+; Don't modify beyond here
+
+        userend         ds.b    1               ; dummy, gives end of user area
+}
+

@@ -1,0 +1,24 @@
+; ======================================================================
+; CamelForth: User Vars: Global, zero-initialised, system-dependent
+; System: Z88
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; global (shared across tasks) and zero-initialised.
+
+
+defvars usr_zdepglobal {
+
+; List your user variables here
+
+;if Z88_GRAPHICS
+        usr_scratch     ds.w    1               ; used in GELLIPSE & GPATTERN
+        usr_basegr      ds.p    1               ; seg2 add followed by bank
+;endif
+
+; Don't modify beyond here
+
+        userend         ds.b    1               ; dummy, gives end of user area
+}
+

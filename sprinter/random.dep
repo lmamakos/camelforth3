@@ -1,0 +1,44 @@
+if WORDSET_RANDOM
+
+; ======================================================================
+; CamelForth: Random numbers (system-dependent words)
+; System: Sprinter
+; ======================================================================
+
+
+;Z RAND u --            set the random number seed
+    head RAND,4,"RAND",docode,0,randmn-randmf
+.randmf ld a,b
+        or c
+        jr nz,rand1     ; use seed if provided
+        push de
+        push ix
+        push iy
+        ld c,DSS_SYSTIME
+        rst DSS         ; use current date/time for seed...
+        ld a,l          ; B=sec(6 bits), A=min(6 bits), D=day (5bits)
+        rlca
+        rlca
+        rlca
+        and $f8
+        ld c,a          ; C=top 5 bits of min
+        ld a,b
+        and $07
+        or c
+        ld c,a          ; C=top 5 bits of min, bottom 3 bits of sec
+        ld a,b
+        rlca
+        rlca
+        and $e0
+        or d
+        ld b,a          ; B=top 3 bits of sec, all 5 bits of day
+        pop iy
+        pop ix
+        pop de
+.rand1  ld (usr_seed),bc
+        pop bc          ; new TOS
+.randmn
+        next
+
+
+endif ; WORDSET_RANDOM

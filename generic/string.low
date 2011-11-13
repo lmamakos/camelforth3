@@ -1,0 +1,90 @@
+if WORDSET_STRING
+
+; ======================================================================
+; CamelForth: ANS String (& Extension) wordsets (low-level words)
+; ======================================================================
+
+
+;X /STRING  a u n -- a+n u-n   trim string
+;   ROT OVER + ROT ROT - ;
+    head SLASHSTRING,7,"/STRING",docode,0,slstrn-slstrf
+.slstrf pop hl
+        and a
+        sbc hl,bc       ; u-n
+        ex (sp),hl
+        add hl,bc       ; a+n
+        ex (sp),hl
+        ld b,h
+        ld c,l
+.slstrn
+        next
+
+;X SEARCH       caddr1 u1 caddr2 u2 -- caddr3 u3 flag   substring search
+    head SEARCH,6,"SEARCH",docode,0,0
+        pop hl          ; HL/BC=substring
+        ld a,b
+        or c
+        jr z,search3    ; if zero length substring, immediate match
+        exx
+        pop bc
+        pop hl
+        push hl
+        push bc         ; HL'/BC'=main string
+.search1 ld a,b
+        or c
+        jr z,search5    ; no match if end of main string
+        exx
+        ld a,(hl)
+        exx
+        cpir            ; search for first substring char
+        jr nz,search5   ; no match if not found
+        dec hl          ; backup to matching char
+        inc bc
+        push bc
+        exx
+        ex (sp),hl
+        and a
+        sbc hl,bc       ; test length left against substring length
+        pop hl
+        exx
+        jr c,search5    ; no match if not long enough
+        push hl
+        exx
+        ex de,hl
+        ex (sp),hl      ; save IP, get HL=main string, DE=substring
+        push de         ; save substring
+        push bc
+.search2 ld a,(de)
+        cp (hl)
+        jr nz,search4   ; stop trying if char mismatch
+        inc de
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,search2   ; for rest of substring
+        pop de
+        pop de
+        pop de          ; discard substring, restore IP
+        pop bc
+        pop bc          ; discard caddr1/u1
+        exx
+        push hl         ; stack caddr3/u3
+        push bc
+        exx
+.search3 ld bc,-1       ; true flag
+        jr search6
+.search4 pop bc         ; restore substring
+        pop hl
+        pop de          ; restore IP
+        exx
+        inc hl          ; move past first matching char
+        dec bc
+        jr search1      ; back for another try
+.search5 exx
+        ld bc,0         ; false flag
+.search6
+        next
+
+
+endif ; WORDSET_STRING

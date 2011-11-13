@@ -1,0 +1,299 @@
+; ======================================================================
+; CamelForth: Base System: Compiling words (low-level words)
+; ======================================================================
+
+
+;C HERE    -- addr      returns dictionary ptr
+;   DP @ ;
+    head HERE,4,"HERE",docode,0,heren-heref
+.heref  push bc
+        ld hl,(usr_curds)
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+.heren
+        next
+
+;C ALLOT   n --         allocate n bytes in dict
+;   DP +! ;
+    head ALLOT,5,"ALLOT",docode,0,allotn-allotf
+.allotf ld hl,(usr_curds)
+        push de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        add hl,bc
+        ex de,hl
+        ld (hl),d
+        dec hl
+        ld (hl),e
+        pop de
+        pop bc
+.allotn
+        next
+
+; Note: , and C, are only valid for combined
+; Code and Data spaces.
+
+;Z ,DEST   dest --        append a branch address
+; This appends the given destination address to
+; the branch instruction.  On the Z80 this is ','
+; ...other CPUs may use relative addressing.
+; Not defined for Z80 - just equates to COMMA (in camelhi.s)
+
+;C ,    x --           append cell to dict
+;   HERE ! 1 CELLS ALLOT ;
+    head COMMA,1,$2c,docode,0,comman-commaf
+.COMMADEST
+.commaf ld hl,(usr_curds)
+        push de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        inc hl
+        ex de,hl
+        ld (hl),d
+        dec hl
+        ld (hl),e
+        pop de
+        pop bc
+.comman
+        next
+
+;C C,   char --        append char to dict
+;   HERE C! 1 CHARS ALLOT ;
+    head CCOMMA,2,"C"&$2c,docode,0,ccommn-ccommf
+.ccommf ld hl,(usr_curds)
+        push de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl
+        ld (hl),c
+        inc hl
+        ex de,hl
+        ld (hl),d
+        dec hl
+        ld (hl),e
+        pop de
+        pop bc
+.ccommn
+        next
+
+;C [        --      enter interpretive state
+;   0 STATE C! ; IMMEDIATE
+    head LEFTBRACKET,1,"[",docode,1,leftbn-leftbf
+.leftbf xor a
+        ld (usr_state),a
+.leftbn
+        next
+
+;C ]        --      enter compiling state
+;   1 STATE C! ;
+    head RIGHTBRACKET,1,"]",docode,0,rigtbn-rigtbf
+.rigtbf ld a,1
+        ld (usr_state),a
+.rigtbn
+        next
+
+;Z HIDE     --      "hide" latest definition
+;   LATEST @ DUP C@ 80 OR SWAP C! ;
+    nohead HIDE,docode
+      ld hl,(usr_latest)
+      set 7,(hl)
+      next
+
+;Z REVEAL   --      "reveal" latest definition
+;   LATEST @ DUP C@ 7F AND SWAP C! ;
+    nohead REVEAL,docode
+      ld hl,(usr_latest)
+      res 7,(hl)
+      next
+
+;Z LIT      -- x    fetch inline literal to stack
+; This is the primtive compiled by LITERAL.
+    nohead LIT,docode
+        push bc        ; push old TOS
+        ld a,(de)      ; fetch cell at IP to TOS,
+        ld c,a         ;        advancing IP
+        inc de
+        ld a,(de)
+        ld b,a
+        inc de
+        innext          ; inline NEXT for speed
+
+;C >BODY    xt -- a-addr      adrs of param field
+;   3 + @ ;                     Z80 (3 byte CALL)
+    head TOBODY,5,">BODY",docode,0,tobodn-tobodf
+.tobodf ld hl,3
+        add hl,bc
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+.tobodn
+        next
+
+
+;Z ,BRANCH   xt --    append a branch instruction
+; xt is the branch operator to use, e.g. qbranch
+; or (loop).  It does NOT append the destination
+; address.  On the Z80 this is equivalent to ,XT.
+
+; I called this word ,XT before I discovered that
+; it is defined in the ANSI standard as COMPILE,.
+; On a DTC Forth this simply appends xt (like , )
+; but on an STC Forth this must append 'CALL xt'.
+; For Z88 CamelForth, in standard compile mode we just compile the xt,
+; but in "fast" mode we copy the required code or cause an exception.
+
+;X COMPILE,  xt --         append execution token
+;   usr_fastcomp C@
+;   IF  DUP CFA>FCA C@ 127 AND
+;       ?DUP 0= IF  DUP C@ CD =
+;                   OVER @ DUP docon =
+;                   SWAP docreate = OR OVER AND
+;                   IF  DROP CFA>PFA @ ,LIT
+;                   ELSE  OVER @ dovalue = AND
+;                         IF  CFA>PFA @
+;                             C5 C, 4BED , ,
+;                         ELSE  -4095 THROW
+;                         THEN
+;                   THEN
+;               ELSE
+;                   HERE OVER ALLOT SWAP CMOVE
+;               THEN
+;   ELSE  ,
+;   THEN ;
+head COMMAXT,8,"COMPILE"&$2c,docode,0,0
+.COMMABRANCH
+if WORDSET_FASTCODE
+        ld a,(usr_fastcomp)
+        and a
+        jp z,COMMA
+        push bc
+        dec bc
+        ld a,(bc)
+        and 127
+        jr z,CMXT2
+        exx
+        ld b,0
+        ld c,a                          ; BC=codesize
+        ld hl,(usr_curds)
+        ld e,(hl)
+        inc hl
+        ld d,(hl)                       ; DE=DP
+        ex (sp),hl                      ; HL=code address, TOS=add of DP+1
+        ldir                            ; do the copy
+        pop hl
+        ld (hl),d
+        dec hl
+        ld (hl),e                       ; set new DP
+        exx
+        pop bc                          ; get new TOS
+        next
+.CMXT2  pop hl
+        ld a,(hl)
+        cp $cd
+        jr nz,CMXT3
+        inc hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC=code address
+        inc hl
+        push hl
+        ld hl,docon
+        and a
+        sbc hl,bc
+        jr z,CMXT4
+        ld hl,docreate
+        and a
+        sbc hl,bc
+        jr z,CMXT4
+        ld hl,dovalue
+        and a
+        sbc hl,bc
+        jr nz,CMXT3
+        pop hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC=value address
+        push bc
+        ld bc,$4bed             ; ld bc,()
+        push bc
+        ld bc,$c5               ; push bc
+        call docolon
+        defw CCOMMA,COMMA,COMMA,EXIT
+.CMXT4  pop hl
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; BC=constant value/variable address
+        jp COMMALIT
+.CMXT3  ld bc,-4095
+        jp THROW                ; error if "unfastable" word
+else ; WORDSET_FASTCODE
+        jp COMMA
+endif ; WORDSET_FASTCODE
+
+;Z !CF    adrs cfa --   set code action of a word
+;   0CD OVER C!         store 'CALL adrs' instr
+;   1+ ! ;              Z80 VERSION
+; Depending on the implementation this could
+; append CALL adrs or JUMP adrs.
+    nohead STORECF,docode
+        ld h,b
+        ld l,c
+        pop bc
+        ld (hl),$0cd
+        inc hl
+        ld (hl),c
+        inc hl
+        ld (hl),b
+        pop bc
+        next
+
+;C IMMEDIATE    --              make last definition immediate
+    head IMMEDIATE,9,"IMMEDIATE",docode,0,0
+        ld hl,(usr_latest)
+        ld a,(hl)
+        inc a
+        add a,l
+        ld l,a
+        ld a,h
+        adc a,0
+        ld h,a
+        set 7,(hl)
+        next
+
+;C EXECUTE   i*x xt -- j*x   execute Forth word
+;C                           at 'xt'
+    head EXECUTE,7,"EXECUTE",docode,0,0
+        ld h,b          ; address of word -> HL
+        ld l,c
+        pop bc          ; get new TOS
+        jp (hl)         ; go do Forth word
+
+;C CELL+    a-addr1 -- a-addr2      add cell size
+;   2 + ;
+    head CELLPLUS,5,"CELL+",docode,0,celpln-celplf
+.celplf inc bc
+        inc bc
+.celpln
+        next
+
+;C CELLS    n1 -- n2            cells->adrs units
+    head CELLS,5,"CELLS",docode,0,cellsn-cellsf
+.cellsf sla c
+        rl b
+.cellsn
+        next
+
+;C CHAR+    c-addr1 -- c-addr2   add char size
+    head CHARPLUS,5,"CHAR+",docode,0,chplsn-chplsf
+.chplsf inc bc
+.chplsn
+        next

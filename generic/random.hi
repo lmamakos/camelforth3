@@ -1,0 +1,19 @@
+if WORDSET_RANDOM
+
+; ======================================================================
+; CamelForth: Random numbers (high-level words)
+; ======================================================================
+
+
+;Z RND  u1 -- u2        get random number between 0 and u1-1
+;   1029 4165 usr_seed @ UD*
+;   NIP 1+ DUP usr_seed !
+;   SWAP UM* NIP ;
+    head RND,3,"RND",docolon,0,0
+        defw LIT,1029,LIT,4165
+        defw LIT,usr_seed,FETCH,UDSTAR
+        defw NIP,ONEPLUS,DUP,LIT,usr_seed,STORE
+        defw SWOP,UMSTAR,NIP,EXIT
+
+
+endif ; WORDSET_RANDOM

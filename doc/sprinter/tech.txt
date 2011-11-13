@@ -1,0 +1,39 @@
+Memory Map & Technical Details
+==============================
+
+For the advanced user, here is a summary of some technical details of
+Sprinter CamelForth v4.00.
+
+Note that these are version-specific, and subject to change.
+
+Memory Map
+----------
+Sprinter CamelForth divides the memory space into the following areas:
+
+  $0000-$3FFF
+    BIOS/DSS usage
+  $4000-$BFEF
+    User dictionary space (grows up from $4000) and stack (grows down
+    from $BFEF)
+  $BFF0-$BFFF
+    Static internal data
+  $C000-$FFFF
+    CamelForth data & dictionary, loaded from EXE file
+
+
+Register Usage
+--------------
+The Z80 registers are used as follows, and must be preserved. Unmentioned
+registers may be used freely and are not preserved by any words.
+
+  BC
+    Top of data stack (TOS). 
+  DE 
+    Interpretive pointer (IP). 
+  SP 
+    Data stack pointer (PSP). 
+  IX 
+    Return stack pointer (RSP). 
+  IY 
+    User pointer (UP). 
+

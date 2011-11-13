@@ -1,0 +1,37 @@
+; Additional system variables used in the +3
+
+        defc    SWAP=$5b00
+        defc    STOO=$5b10
+        defc    YOUNGER=$5b21
+        defc    REGNUOY=$5b2a
+        defc    ONERR=$5b3a
+        defc    OLDHL=$5b52
+        defc    OLDBC=$5b54
+        defc    OLDAF=$5b56
+        defc    TARGET=$5b58
+        defc    RETADDR=$5b5a
+        defc    BANKM=$5b5c
+        defc    RAMRST=$5b5d
+        defc    RAMERR=$5b5e
+        defc    BAUD=$5b5f
+        defc    SERFL=$5b61
+        defc    COL=$5b63
+        defc    WIDTH=$5b64
+        defc    TVPARS=$5b65
+        defc    FLAGS3=$5b66
+        defc    BANK678=$5b67
+        defc    XLOC=$5b68
+        defc    YLOC=$5b69
+        defc    OLDSP=$5b6a
+        defc    SYNRET=$5b6c
+        defc    LASTV=$5b6e
+        defc    RC_LINE=$5b73
+        defc    RC_START=$5b75
+        defc    RC_STEP=$5b77
+        defc    LODDRV=$5b79
+        defc    SAVDRV=$5b7a
+        defc    DUMPLF=$5b7b
+        defc    STRIP1=$5b7c
+        defc    STRIP2=$5b84
+        defc    TSTACK=$5bff
+

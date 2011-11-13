@@ -1,0 +1,83 @@
+if WORDSET_SEARCHORDER
+
+; ======================================================================
+; CamelForth: ANS Search-Order (& Extension) wordsets (low-level words)
+; ======================================================================
+
+
+;X GET-CURRENT          -- wid  get compilation wid
+;   CURRENT @ ;
+    head GETCURRENT,11,"GET-CURRENT",docode,0,getcun-getcuf
+.getcuf push bc
+        ld bc,(usr_current)
+.getcun
+        next
+
+;X SET-CURRENT          wid --  set compilation wid
+;   CURRENT ! ;
+    head SETCURRENT,11,"SET-CURRENT",docode,0,setcun-setcuf
+.setcuf ld (usr_current),bc
+        pop bc
+.setcun
+        next
+
+;X SEARCH-WORDLIST      caddr u wid -- 0 | xt 1 | xt -1
+;   BEGIN  @ ?DUP
+;   WHILE  2DUP C@ =                    \ -- caddr u nfa flag
+;          IF  DUP 1+ 2OVER S= 0=       \ -- caddr u nfa flag
+;              IF  NIP NIP DUP NFA>CFA  \ -- nfa xt
+;                  SWAP IMMED? 0= 1 OR  \ -- xt 1 | xt -1
+;                  EXIT
+;              THEN
+;          THEN
+;          NFA>LFA                      \ -- caddr u lfa
+;   REPEAT  2DROP FALSE ;
+    head SEARCHWORDLIST,15,"SEARCH-WORDLIST",docode,0,0
+        push bc
+        exx
+        pop hl                          ; HL=wid
+        pop bc                          ; C=u
+.swidlp ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl                        ; HL=nfa
+        ld a,h
+        or l
+        jr z,swid1                      ; exit if null
+        ld a,(hl)
+        cp c
+        jr nz,swid2                     ; skip if counts not equal
+        pop de
+        push de                         ; de=caddr
+        push hl                         ; save nfa
+        ld b,c                          ; b=count
+        inc hl
+.swideq ld a,(de)
+        cp (hl)                         ; check for equal strings
+        jr nz,swid3
+        inc de
+        inc hl
+        djnz swideq
+        pop de                          ; discard nfa
+        pop de                          ; discard c-addr
+        ld a,(hl)                       ; A=immed/fast byte
+        inc hl
+        push hl                         ; stack xt
+        exx
+        ld bc,-1                        ; most words are normal
+        rla
+        jp nc,next_code
+        inc bc
+        inc bc                          ; TOS=1 if immediate
+        jp next_code
+.swid3  pop hl                          ; restore nfa
+.swid2  dec hl                          ; nfa>lfa
+        dec hl
+        jp swidlp
+.swid1  exx
+        pop bc                          ; discard caddr
+        ld bc,0                         ; false flag
+        next
+
+
+endif ; WORDSET_SEARCHORDER

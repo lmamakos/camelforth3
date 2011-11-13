@@ -1,0 +1,606 @@
+; ======================================================================
+; CamelForth: Base System: Text interpreter/Parser (low-level words)
+; ======================================================================
+
+
+; The CamelForth version number
+
+        defc    cfver=4
+
+
+;X REFILL   -- f
+;   BLK @ IF  1 BLK +!                          ; for block input, use next
+;             BLK @ BLOCK PAUSE 1024 TRUE
+;   ELSE
+;   SOURCE-ID CASE
+;     0 OF  TIB DUP 80 ACCEPT SPACE TRUE  ENDOF
+;    -1 OF  FALSE  ENDOF
+;    >R
+;    INPUT-FBUF INPUT-FLEN R@ READ-LINE THROW PAUSE     ; read a line
+;    IF  INPUT-FBUF SWAP TRUE  THEN             ; leave source-spec 
+;    R>
+;   ENDCASE
+;   THEN
+;   DUP IF  >R 'SOURCE 2!  0 >IN ! R>  THEN ;
+    head REFILL,6,"REFILL",docode,0,0
+        push bc
+if WORDSET_BLOCK
+        ld bc,(usr_blk)
+        ld a,b
+        or c
+        jr nz,rflBLK
+endif ; WORDSET_BLOCK
+        ld bc,(usr_srcid)
+        ld a,b
+        or c
+        jr z,rflTIB
+if WORDSET_FILE
+        ld a,b
+        and c
+        inc a
+        jr z,rflSTR
+.rflFIL ld hl,usr_fline         ; stack INPUT-FPOS INPUT-FLEN below FILEID
+        push hl
+        ld hl,$80
+        push hl
+        call docolon
+        defw READLINE,THROW
+if WORDSET_MULTI
+        defw PAUSE
+endif ; WORDSET_MULTI
+        defw refil1             ; leaves: u2 flag
+.refil1 ld a,b
+        or c
+        pop hl                  ; HL=u2
+        jp z,EXIT               ; if end of file, just leave FALSE
+        ld (usr_source),hl
+        ld hl,usr_fline
+        ld (usr_source+2),hl    ; set source for line of file input
+.refil3 ld bc,0
+        ld (usr_in),bc          ; reset >IN
+        dec bc                  ; and leave TRUE
+        jp EXIT
+.rflSTR inc bc                  ; if source is string, leave FALSE
+else ; WORDSET_FILE
+        ld bc,0                 ; if source is string, leave FALSE
+endif ; WORDSET_FILE
+        next
+if WORDSET_BLOCK
+.rflBLK inc bc                  ; go to next block number
+        ld (usr_blk),bc
+        call docolon
+        defw BLOCK
+if WORDSET_MULTI
+        defw PAUSE
+endif ; WORDSET_MULTI
+        defw refil2
+.refil2 ld hl,1024
+        ld (usr_source),hl
+        ld (usr_source+2),bc    ; set source for block
+        jr refil3               ; go to reset >IN and leave TRUE
+endif ; WORDSET_BLOCK
+.rflTIB ld bc,usr_tib
+        push bc
+        ld bc,80
+        call docolon
+        defw ACCEPT,SPACE,refil5
+.refil5 ld (usr_source),bc
+        ld hl,usr_tib
+        ld (usr_source+2),hl    ; set source for terminal
+if WORDSET_FILE
+        jr refil3               ; go to reset >IN and leave TRUE
+else ; WORDSET_FILE
+        ld bc,0
+        ld (usr_in),bc          ; reset >IN
+        dec bc                  ; and leave TRUE
+        jp EXIT
+endif ; WORDSET_FILE
+
+
+
+;X PARSE        char -- c-addr n        parse delimited by char
+;   SOURCE >IN @ /STRING
+;   2DUP 2>R ROT SCAN
+;   DUP IF  CHAR-  THEN
+;   2R> ROT - >IN +!
+;   TUCK - ;
+    head PARSE,5,"PARSE",docode,0,0
+        ld a,c                  ; A=char
+        exx
+        ld de,(usr_in)          ; DE=>IN @
+        ld hl,(usr_source)
+        and a
+        sbc hl,de
+        ld b,h
+        ld c,l                  ; BC=len (after /STRING)
+        ld hl,(usr_source+2)
+        add hl,de               ; HL=c-addr (after /STRING)
+        ld e,a                  ; E=char
+        push hl
+        push bc
+        cp $20
+        jr nz,parse5            ; special case for BLs+control chars follows
+.parse4 ld a,b
+        or c
+        jr z,parse7
+        ld a,(hl)
+        cp $21
+        dec bc
+        jr c,parse7             ; done scan BLs+control chars
+        inc hl
+        jp parse4
+.parse5 ld a,b
+        or c
+        jr z,parse7
+        ld a,(hl)
+        cp e
+        dec bc
+        jr z,parse7             ; done scan matching chars
+        inc hl
+        jp parse5
+.parse7 ex (sp),hl              ; TOS=c-addr', HL=n, BC=n'
+        and a
+        sbc hl,bc
+        ld bc,(usr_in)
+        add hl,bc
+        ld (usr_in),hl
+        exx
+        pop hl
+        pop bc
+        push bc                 ; HL=addr', 2OS=BC=addr
+        and a
+        sbc hl,bc
+        ld b,h
+        ld c,l                  ; TOS=N
+        next
+
+
+;C WORD   char -- c-addr   word delim'd by char, skip leading delimiters
+;   DUP  SOURCE >IN @ /STRING   -- c c adr n
+;   DUP >R   ROT SKIP           -- c adr' n'
+;   OVER >R  ROT SCAN           -- adr" n"
+;   DUP IF CHAR- THEN        skip trailing delim.
+;   R> R> ROT -   >IN +!        update >IN offset
+;   TUCK -                      -- adr' N
+;   HERE >counted               --
+;   HERE                        -- a
+;   BL OVER COUNT + C! ;    append trailing blank
+    head WORD,4,"WORD",docode,0,0
+        ld a,c                  ; A=char
+        exx
+        ld de,(usr_in)          ; DE=>IN @
+        ld hl,(usr_source)
+        and a
+        sbc hl,de
+        ld b,h
+        ld c,l                  ; BC=len (after /STRING)
+        ld hl,(usr_source+2)
+        add hl,de               ; HL=c-addr (after /STRING)
+        ld e,a                  ' E=char
+        push bc                 ; save initial length
+        cp $20
+        jr nz,word3             ; special case for BLs+control chars follows
+.word2  ld a,b
+        or c
+        jr z,word1
+        ld a,(hl)
+        cp $21
+        jr nc,word1             ; done skip BLs+control chars
+        inc hl
+        dec bc
+        jp word2
+.word3  ld a,b
+        or c
+        jr z,word1
+        ld a,(hl)
+        cp e
+        jr nz,word1             ; done skip matching chars
+        inc hl
+        dec bc
+        jp word3
+.word1  push hl                 ; save address of word start
+        ld a,e
+        cp $20
+        jr nz,word5             ; special case for BLs+control chars follows
+.word4  ld a,b
+        or c
+        jr z,word6
+        ld a,(hl)
+        cp $21
+        dec bc
+        jr c,word6              ; done scan BLs+control chars
+        inc hl
+        jp word4
+.word5  ld a,b
+        or c
+        jr z,word6
+        ld a,(hl)
+        cp e
+        dec bc
+        jr z,word6              ; done scan matching chars
+        inc hl
+        jp word5
+.word6  pop de                  ; HL=addr", BC=n", DE=addr'
+        ex (sp),hl              ; HL=n
+        and a
+        sbc hl,bc               ; HL=n-n"
+        ld bc,(usr_in)
+        add hl,bc
+        ld (usr_in),hl          ; update >IN
+        pop hl
+        and a
+        sbc hl,de               ; HL=addr"-addr'=N; DE=addr'
+        ld a,l                  ; A=N
+        ld hl,(usr_curds)
+        push de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)               ; DE=HERE
+        pop hl                  ; HL=addr'
+        ld (de),a               ; store count
+        push de                 ; save HERE
+        inc de
+        and a
+        jr z,word7              ; skip CMOVE if no count
+        ld c,a
+        ld b,0
+        ldir                    ; copy string to HERE
+.word7  ld a,$20
+        ld (de),a               ; append a BL
+        exx
+        pop bc                  ; TOS=address of string
+        next
+
+;Z NFA>CFA   nfa -- cfa    name adr -> code field
+;   COUNT 7F AND + 1+ ;       mask off 'smudge' bit
+    nohead NFATOCFA,docode
+        ld a,(bc)
+        inc bc
+        and $7F
+        add a,c
+        ld c,a
+        jr nc,nfacf1
+        inc b
+.nfacf1 inc bc
+        next
+
+
+;C FIND   c-addr -- c-addr 0   if not found
+;C                  xt  1      if immediate
+;C                  xt -1      if "normal"
+;
+; (If WORDSET_SEARCHORDER defined):
+;   FALSE SORDER @ ?DUP         \ -- caddr 0 flag
+;   IF  0 DO  OVER COUNT        \ -- caddr 0 caddr+1 u
+;             SORDER I 1+ CELLS + @     \ -- caddr 0 caddr+1 u wid
+;             SEARCH-WORDLIST   \ -- caddr 0; 0 | xt 1 | xt -1
+;             ?DUP IF  2SWAP 2DROP UNLOOP EXIT  THEN  \ xt 1 | xt -1
+;         LOOP
+;   THEN ;                      \ -- caddr 0
+;
+; (If WORDSET_SEARCHORDER not defined):
+;   LATEST @ BEGIN             -- a nfa
+;       2DUP OVER C@ CHAR+     -- a nfa a nfa n+1
+;       S=                     -- a nfa f
+;       DUP IF
+;           DROP
+;           NFA>LFA @ DUP      -- a link link           ; NFA>LFA == 1 CELLS -
+;       THEN
+;   0= UNTIL                   -- a nfa  OR  a 0
+;   DUP IF
+;       NIP NFA>CFA DUP        -- xt cfa
+;       1- C@ 128 AND          -- xt iflag
+;       0= 1 OR                -- xt 1/-1
+;   THEN ;
+
+    head FIND,4,"FIND",docolon,0,0
+if WORDSET_SEARCHORDER
+        defw FIND1
+.find1  ld hl,usr_sorder        ; start of ORDER
+        ld a,(hl)               ; max 8 wordlists in order, so only need 1 byte!
+.findlp and a
+        jr z,find2              ; end if no more wordlists
+        dec a
+        push af                 ; save wordlist details
+        inc hl
+        inc hl
+        push hl
+        push bc                 ; save c-addr
+        ld a,(bc)
+        inc bc
+        push bc                 ; stack c-addr'
+        ld c,a
+        ld b,0
+        push bc                 ; stack u
+        ld c,(hl)
+        inc hl
+        ld b,(hl)               ; TOS=wid
+        ld de,find3
+        jp SEARCHWORDLIST
+.find3  defw find3+2
+        ld a,c
+        and a
+        jr nz,find4             ; move on if found
+        pop bc                  ; restore c-addr & wordlist details
+        pop hl
+        pop af
+        jr findlp
+.find2  push bc                 ; not found, so leave c-addr 0
+        ld bc,0
+        jp EXIT
+.find4  pop hl                  ; hold xt
+        pop af                  ; discard c-addr & wordlist details
+        pop af
+        pop af
+        push hl                 ; restack xt
+        jp EXIT                 ; leave xt 1 | xt -1 from SEARCH-WORDLIST
+else ; WORDSET_SEARCHORDER
+        defw LATEST,FETCH
+.find1  defw TWODUP,OVER,CFETCH,CHARPLUS
+        defw SEQUAL,DUP,QBRANCH,find2
+        defw DROP,ONEMINUS,ONEMINUS,FETCH,DUP   ; NFA>LFA==1- 1-
+.find2  defw ZEROEQUAL,QBRANCH,find1
+        defw DUP,QBRANCH,find3
+        defw NIP,NFATOCFA,DUP
+        defw ONEMINUS,CFETCH,LIT,128,AND,ZEROEQUAL,LIT,1,OR
+.find3  defw EXIT
+endif ; WORDSET_SEARCHORDER
+
+
+;C LITERAL  x --        append numeric literal
+;   STATE C@ IF ,LIT THEN ; IMMEDIATE
+; This tests STATE so that it can also be used
+; interpretively.  (ANSI doesn't require this.)
+    head LITERAL,7,"LITERAL",docode,1,0
+        ld a,(usr_state)
+        and a
+        jp z,next_code                  ; do nothing if interpreting
+        ; continue straight into ,LIT
+
+; NOTE: ,LIT must be headerless code and follow on directly from LITERAL!!
+;Z ,LIT         x --    compile numeric literal into colon definition
+;   FAST?
+;   IF  $01C5           ; push bc / ld bc,
+;   ELSE  ['] LIT
+;   THEN  , , ;
+    nohead COMMALIT,docode
+if WORDSET_FASTCODE
+        ld a,(usr_fastcomp)
+endif ; WORDSET_FASTCODE
+        push bc
+        exx
+        ld bc,LIT
+if WORDSET_FASTCODE
+        and a
+        jr z,comlt1
+        ld bc,$01c5
+endif ; WORDSET_FASTCODE
+.comlt1 ld hl,(usr_curds)               ; HL=address of DP
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ex de,hl                        ; DE=address of DP+1, HL=DP
+        ld (hl),c
+        inc hl
+        ld (hl),b                       ; first comma
+        inc hl
+        pop bc
+        ld (hl),c
+        inc hl
+        ld (hl),b                       ; second comma
+        inc hl
+        ex de,hl
+        ld (hl),d                       ; store the new DP
+        dec hl
+        ld (hl),e
+        exx
+        pop bc                          ; get new TOS
+        next
+
+;C >NUMBER  ud adr u -- ud' adr' u'
+;C                      convert string to number
+;   BEGIN
+;   DUP WHILE
+;       OVER C@ DIGIT?
+;       0= IF EXIT THEN
+;       >R 2SWAP BASE @ UD*
+;       R> M+ 2SWAP
+;       1 /STRING
+;   REPEAT ;
+    head TONUMBER,7,">NUMBER",docode,0,0
+        ld a,(iy+usr_base)
+        and a
+        jp z,next_code          ; do nothing in base 0
+        pop hl                  ; HL=addr, BC=u
+        exx
+        pop de
+        pop hl                  ; D'E'H'L'=ud
+        exx
+.tonum2 ld a,b
+        or c
+        jr z,tonum1
+        ld a,(hl)
+        sub '0'
+        jr c,tonum1
+        cp 10
+        jr c,okdig
+        sub 7
+        cp 10
+        jr c,tonum1
+.okdig  exx
+        ld c,a
+        ld a,(iy+usr_base)      ; assumes base<256 (acceptable)
+        dec a
+        cp c
+        exx
+        jr c,tonum1
+        exx
+        push bc                 ; save C=digit to add in
+        cp 9
+        jr z,decnum             ; go to quick decimal *+
+        cp 15
+        jr z,hexnum             ; go to quick hex *+
+        ex de,hl
+        push de
+        ex (sp),iy
+        ld b,h
+        ld c,l                  ; HLIY=BCDE=ud, A=base-1
+.tonum3 add iy,de
+        adc hl,bc
+        dec a
+        jr nz,tonum3            ; HLIY=ud*base
+        ex de,hl
+        ex (sp),iy
+        pop hl                  ; DEHL=ud*base
+        jr addin
+.hexnum add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*2
+        add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*4
+        add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*8
+        add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*16
+        jr addin
+.decnum add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*2
+        push hl
+        ex (sp),iy
+        ld b,d
+        ld c,e                  ; BCIY=DEHL=ud*2
+        add hl,hl
+        ex de,hl
+        adc hl,hl
+        ex de,hl                ; DEHL=ud*4
+        add hl,hl
+        ex de,hl
+        adc hl,hl               ; HLDE=ud*8
+        add iy,de
+        adc hl,bc               ; HLIY=ud*10
+        ex de,hl
+        ex (sp),iy
+        pop hl                  ; DEHL=ud*10
+.addin  pop bc
+        ld b,0
+        add hl,bc
+        ex de,hl
+        ld c,0
+        adc hl,bc
+        ex de,hl                ; DEHL=ud*BASE+digit
+        exx
+        inc hl                  ; 1 /STRING
+        dec bc
+        jr tonum2
+.tonum1 exx
+        push hl
+        push de                 ; restack ud
+        exx
+        push hl                 ; restack address
+        next
+
+;Z INTERPRET    i*x -- j*x
+;Z                      interpret given buffer
+; This is a common factor of EVALUATE and QUIT.
+; ref. dpANS-6, 3.4 The Forth Text Interpreter
+;   0 >IN !
+;   BEGIN
+;   BL WORD DUP C@ WHILE        -- textadr
+;       FIND                    -- a 0/1/-1
+;       ?DUP IF                 -- xt 1/-1
+;           1+ STATE C@ 0= OR    immed or interp?
+;           IF EXECUTE ELSE ,XT THEN
+;       ELSE                    -- textadr
+;           ?NUMBER
+;           IF POSTPONE LITERAL     converted ok
+;           ELSE -13 THROW      undefined word exception
+;           THEN
+;       THEN
+;   REPEAT DROP ;
+    nohead INTERPRET,docolon
+        defw INTER1
+.INTER1 ld hl,0
+        ld (usr_in),hl
+.INTLOP push bc
+        ld c,$20
+        ld de,INTER2
+        jp WORD
+.INTER2 defw INTER2+2
+        ld a,(bc)
+        and a
+        jr z,INTER3             ; go to exit if null string
+        ld de,INTER4
+        jp FIND
+.INTER4 defw INTER4+2
+        ld a,c
+        pop bc                  ; BC=xt or c-addr
+        and a
+        jr z,INTER5             ; not found, so try to find number
+        ld de,INTER8            ; set IP to loop address
+        jp p,EXECUTE            ; immediate, so execute and loop back
+        ld a,(usr_state)
+        and a
+        jp nz,COMMAXT           ; compile and loop back if compiling
+        jp EXECUTE              ; execute and loop back if interpreting
+
+; This section used to be a separate word called ?NUMBER
+.INTER5
+        ld hl,0
+        push hl
+        push hl                 ; stack D0
+        ld h,b
+        ld l,c
+        ld c,(hl)
+        ld b,0
+        inc hl                  ; HL=c-addr, BC=count
+        ld a,c
+        and a
+        scf
+        jr z,qnum2              ; skip this bit if no length
+        ld a,(hl)
+        cp '+'
+        scf
+        jr z,qnplus
+        cp '-'
+        scf
+        jr nz,qnum2
+        and a                   ; Fc=0 for negative
+.qnplus inc hl                  ; skip +/- sign
+        dec bc
+.qnum2  ex af,af'               ; Fc'=sign; won't be corrupted by NEXT/>NUMBER
+        push hl                 ; stack c-addr
+        ld de,QNUM3
+        jp TONUMBER
+.qnum3  defw QNUM3+2
+        ld a,b
+        or c
+        pop bc
+        pop bc
+        pop bc                  ; TOS=number
+        jr nz,INTER7            ; error if string not exhausted
+        ex af,af'
+        jr c,qnum4
+        ld a,b
+        cpl                     ; negate
+        ld b,a
+        ld a,c
+        cpl
+        ld c,a
+        inc bc
+.qnum4  ld de,INTER8
+        jp LITERAL              ; leave on stack/compile and loop back
+.INTER7 ld bc,-13
+        jp THROW
+.INTER3 pop bc
+        jp EXIT
+.INTER8 defw INTLOP
+

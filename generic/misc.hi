@@ -1,0 +1,77 @@
+; ======================================================================
+; CamelForth: Base System: Miscellaneous (high-level words)
+; ======================================================================
+
+
+;Z (COLD)       --      cold start
+;   DEFER (COLD)
+    head BRCOLD,6,"(COLD)",dodefer,0,0
+        defw usr_cold
+
+;Z COLD     --      cold start Forth system
+;   R0 RP! TERMINAL UP!
+;   U0 userend-userst ERASE EMPTY-BUFFERS
+;   UINIT U0 #INIT CMOVE                        init user area
+;   S0 SP! L0 LP ! 1 #TASKS !
+;   (COLD) COLD ;               ; should never return from (COLD), but if so just loop
+    head COLD,4,"COLD",docode,0,0
+        ld ix,usr_rstacktop     ; RP for terminal task - must do before docolon
+        ld iy,pertask_start     ; UP for terminal task
+        call docolon
+        defw U0,LIT,userend-userst,ERASE
+if WORDSET_BLOCK
+        defw EMPTYBUFFERS
+endif ; WORDSET_BLOCK
+        defw UINIT,U0,NINIT,CMOVE
+        defw S0,SPSTORE,LIT,usr_rstackbot,LP,STORE
+if WORDSET_MULTI
+        defw ONE,NUMTASKS,STORE
+endif ; WORDSET_MULTI
+        defw BRCOLD,COLD
+
+
+;Z ENVVAR i*x n "name" --  Create new environment variable
+;   BL WORD DUP C@ 1+ CHARS ALLOT
+;   ALIGN E0 DUP @ , ! DUP ,
+;   FOR , STEP ;
+    head ENVVAR,6,"ENVVAR",docolon,0,0
+        defw BL,WORD,DUP,CFETCH,ONEPLUS,ALLOT
+        defw LIT,usr_e0,DUP,FETCH,COMMA,STORE,DUP,COMMA
+        defw TOR
+.ENVV2  defw COMMA,BRSTEP,ENVV2,EXIT
+
+
+;C ENVIRONMENT?  c-addr u -- false   system query
+;                         -- i*x true
+;   E0
+;   BEGIN
+;     @ DUP >R
+;   WHILE
+;     2DUP R@ CHAR+ SWAP S=
+;     OVER R@ C@ <> OR
+;     R> COUNT CHARS + ALIGNED
+;     SWAP 0= IF  NIP NIP
+;                 CELL+ DUP @ DUP
+;                 >R CELLS + R>
+;                 FOR  DUP @ SWAP 1 CELLS -  STEP
+;                 DROP TRUE EXIT
+;             THEN
+;   REPEAT
+;   R> DROP 2DROP FALSE ; 
+    head ENVIRONMENTQ,12,"ENVIRONMENT?",docolon,0,0
+        defw LIT,usr_e0
+.ENVQ2  defw FETCH,DUP,TOR
+        defw QBRANCH,ENVQ5
+        defw TWODUP,RFETCH,CHARPLUS,SWOP,SEQUAL
+        defw OVER,RFETCH,CFETCH,NOTEQUAL,OR
+        defw RFROM,COUNT,PLUS
+        defw SWOP,ZEROEQUAL
+        defw QBRANCH,ENVQ4
+        defw NIP,NIP,CELLPLUS,DUP,FETCH,DUP
+        defw TOR,CELLS,PLUS,RFROM
+        defw TOR
+.ENVQ3  defw DUP,FETCH,SWOP,ONE,CELLS,MINUS,BRSTEP,ENVQ3
+        defw DROP,TRUE,EXIT
+.ENVQ4  defw BRANCH,ENVQ2
+.ENVQ5  defw RFROM,DROP,TWODROP,FALSE,EXIT
+

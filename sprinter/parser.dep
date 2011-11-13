@@ -1,0 +1,93 @@
+; ======================================================================
+; CamelForth: Base System: Text interpreter/Parser (system-dependent words)
+; System: Sprinter
+; ======================================================================
+
+
+; This word is purely optional, and should make CamelForth exit back to
+; any underlying operating system. If this is not relevant for your
+; system, just comment out or delete the definition below.
+
+;X BYE     i*x --    exit application
+    head BYE,3,"BYE",docolon,0,0
+        defw    CRR,SPACE
+        defw    bye2
+.bye2   ld      sp,(initsp)
+        ld      hl,byefragstart
+        ld      de,$8100
+        ld      bc,byefragend-byefragstart
+        ldir                            ; copy final fragment into segment 2 so
+        jp      $8100                   ; we don't go AWOL when executing it
+.byefragstart
+        ld      a,(data_memhandle)      ; get memory handle
+        ld      c,DSS_FREEMEM
+        rst     DSS                     ; give banks back
+        ld      c,DSS_GETVMOD
+        rst     DSS                     ; get current video mode
+        ld      l,a
+        ld      h,b
+        ld      bc,(data_vidmode)
+        and     a
+        sbc     hl,bc                   ; compare with original one
+        jr      z,bye3                  ; don't reset if the same
+        ld      a,c
+        ld      c,DSS_SETVMOD
+        rst     DSS                     ; reset video mode
+.bye3
+        ld      bc,DSS_EXIT             ; B=exit code 0
+        rst     DSS
+        ret
+.byefragend
+
+
+; ======================================================================
+; Sprinter-specific words, to use the command-line tail
+; ======================================================================
+
+;Z CMDLINE      -- a    return address of command-line tail
+    head CMDLINE,7,"CMDLINE",docon,0,0
+        defw    usr_cmdline
+
+;Z CMDCAMEL     --      cold start, interpreting command-line tail first
+;   ." Sprinter CamelForth vX.YZ" CR
+;   CMDLINE COUNT ['] EVALUATE CATCH
+;   IF  CR ." Bad command line" 2DROP  THEN
+;   0 CMDLINE C!
+;   QUIT ;
+    head CMDCAMEL,8,"CMDCAMEL",docolon,0,0
+        defw LIT,signon_msg,LIT,signon_msgend-signon_msg,TYPE,CRR
+        defw CMDLINE,COUNT,LIT,EVALUATE,CATCH
+        defw QBRANCH,ccamel2
+        defw CRR,XSQUOTE
+        defm 16&"Bad command line"
+        defw TYPE,TWODROP
+.ccamel2
+        defw ZERO,CMDLINE,CSTORE
+        defw S0,SPSTORE
+        defw QUIT,EXIT
+
+
+; ======================================================================
+; Sprinter-specific words, to save the current system as an EXE file
+; ======================================================================
+
+.exeheadercopy
+        include "exehead.frg"
+
+;Z SAVE-EXE     c u --       save system as executable
+;   U0 UINIT #INIT CMOVE
+;   $4000 HERE OVER - DUP exeimagesize !
+;   2SWAP W/O CREATE-FILE THROW >R
+;   exeheadercopy 22 R@ WRITE-FILE THROW
+;   loadaddr exeend-loadaddr R@ WRITE-FILE THROW
+;   R@ WRITE-FILE THROW
+;   R> CLOSE-FILE THROW ;
+    head SAVEEXE,8,"SAVE-EXE",docolon,0,0
+        defw    U0,UINIT,NINIT,CMOVE
+        defw    LIT,$4000,HERE,OVER,MINUS
+        defw    DUP,LIT,exeimagesize,STORE
+        defw    TWOSWAP,WSLASHO,CREATEFILE,THROW,TOR
+        defw    LIT,exeheadercopy,LIT,22,RFETCH,WRITEFILE,THROW
+        defw    LIT,loadaddr,LIT,exeend-loadaddr,RFETCH,WRITEFILE,THROW
+        defw    RFETCH,WRITEFILE,THROW
+        defw    RFROM,CLOSEFILE,THROW,EXIT

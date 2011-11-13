@@ -1,0 +1,134 @@
+if WORDSET_FACILITY
+
+; ======================================================================
+; CamelForth: Facility (& Extension) wordset (system-dependent words)
+; System: Sprinter
+; ======================================================================
+
+; NB: HAVEN'T YET IMPLEMENTED MS!!
+
+; The words provided in this set are all system-dependent, but purely
+; optional to complete the Facility wordsets. EKEY and EKEY>CHAR
+; Facility wordsets (required for CamelForth) are in the io.* files.
+
+; Note that when implementing words likely to wait on user input
+; or take significant time, PAUSE should be inserted to allow other
+; tasks to run (if WORDSET_MULTI is defined). See definition of MS
+; below.
+
+
+;X EMIT?   -- f    test if output device ready
+    head EMITQUERY,5,"EMIT?",docon,0,0
+        defw -1         ; always true
+
+;X PAGE         start new page of output
+    head PAGE,4,"PAGE",docolon,0,0
+        defw LIT,12,EMIT,EXIT
+
+;X AT-XY   x y --    move cursor to (x,y)
+    head ATXY,5,"AT-XY",docode,0,0
+        ld      a,c     ; A=y
+        pop     bc      ; C=x
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        inc     hl
+        inc     hl
+        inc     hl
+        inc     hl
+        ld      (hl),c
+        inc     hl
+        ld      (hl),a
+        pop     bc
+        next
+        
+;X EKEY?     -- f    return true if event waiting
+    head EKEYQUERY,5,"EKEY?",docode,0,ekeyqn-ekeyqf
+.ekeyqf push    bc      ; move TOS to 2OS
+        push    de
+        push    ix
+        push    iy
+        ld      c,DSS_TESTKEY
+        rst     DSS
+        ld      bc,0
+        jr      nz,ekeyq2
+        dec     bc
+.ekeyq2 pop     iy
+        pop     ix
+        pop     de
+.ekeyqn
+        next
+
+;X KEY?  -- f    return true if char waiting
+;   PENDING-CHAR @ 0< IF  BEGIN  EKEY?  WHILE  EKEY EKEY>CHAR
+;   IF  PENDING-CHAR ! TRUE EXIT  THEN  (KEY)  REPEAT
+;   FALSE EXIT  THEN  TRUE ;
+    head KEYQUERY,4,"KEY?",docolon,0,0
+        defw PENDINGCHAR,FETCH,ZEROLESS,QBRANCH,KEYQY5
+.KEYQY2 defw EKEYQUERY,QBRANCH,KEYQY4,EKEY,EKEYTOCHAR
+        defw QBRANCH,KEYQY3,PENDINGCHAR,STORE,TRUE,EXIT
+.KEYQY3 defw BRKEY,BRANCH,KEYQY2
+.KEYQY4 defw FALSE,EXIT
+.KEYQY5 defw TRUE,EXIT
+
+;X MS     u --          wait at least u milliseconds
+    head MS,2,"MS",docolon,0,0
+if WORDSET_MULTI
+        defw PAUSE      ; allow other tasks to run
+endif ; WORDSET_MULTI
+.stMS   defw stMS+2
+if WORDSET_MULTI
+        ld l,10         ; only run other tasks every 10ms
+endif ; WORDSET_MULTI
+.reMS   ld a,b
+        or c
+        jr z,endMS
+        push bc
+        ld bc,400
+.reMS2  dec bc
+        ld a,b
+        or c
+        jr nz,reMS2
+        pop bc
+        dec bc
+if WORDSET_MULTI
+        dec l
+        jr nz,reMS
+        ld de,stMS
+        jp PAUSE        ; allow other tasks to run
+else ; WORDSET_MULTI
+        jr reMS
+endif
+.endMS  pop bc          ; get new TOS
+        jp EXIT
+
+;X TIME&DATE ( -- s m h d m y )          get current time & date
+    head TIMEANDDATE,9,"TIME&DATE",docode,0,0
+        push    bc
+        push    de
+        push    ix
+        push    iy
+        ld      c,DSS_SYSTIME
+        rst     DSS
+        push    ix
+        exx
+        pop     bc      ; BC (TOS) = year
+        pop     iy
+        pop     ix
+        pop     de
+        exx
+        ld      c,b
+        ld      b,0
+        push    bc      ; stack: s
+        ld      c,l
+        push    bc      ; stack: s m
+        ld      c,h
+        push    bc      ; stack: s m h
+        ld      c,d
+        push    bc      ; stack: s m h d
+        ld      c,e
+        push    bc      ; stack: s m h d m        
+        exx             ; stack: s m h d m y
+        next
+
+
+endif ; WORDSET_FACILITY

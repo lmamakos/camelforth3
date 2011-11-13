@@ -1,0 +1,26 @@
+; ======================================================================
+; CamelForth: User Vars: Per-task, initialised, system-dependent
+; System: Sprinter
+; ======================================================================
+
+
+; In this file, define any extra user-variables you need which are
+; required for each running task and initialised to a specific value.
+
+; Don't forget to add the initialisation values in the same order to
+; the initspt.dep file!
+
+
+defvars usr_ideppertask {
+
+; List your user variables here
+
+;if SPRINTER_WINDOWS
+        usr_activewin   ds.w    1       ; address of active window
+;endif ; SPRINTER_WINDOWS
+
+; Don't modify beyond here
+
+        usr_zhipertask  ds.b    1       ; dummy, used to locate next section
+
+}

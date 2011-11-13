@@ -1,0 +1,122 @@
+if WORDSET_TOOLS
+
+; ======================================================================
+; CamelForth: ANS Programming Tools (& Ext) wordsets (high-level words)
+; ======================================================================
+
+; Only the following ANS words are provided (not the entire wordsets):
+;   .S  ?  WORDS  CODE
+; Additionally, DUMP and EDITOR are provided in loadable files.
+; BYE is present in the base system instead of being defined here.
+; The non-standard words FWORDS and NEXT are also only available if
+; this wordset is included.
+
+
+;X .S      --           print stack contents
+;   SP@ S0 - IF
+;       SP@ S0 2 - DO I @ U. -2 +LOOP
+;   THEN ;
+    head DOTS,2,".S",docolon,0,0
+        defw SPFETCH,S0,MINUS,QBRANCH,DOTS2
+        defw SPFETCH,S0,LIT,2,MINUS,XDO
+.DOTS1  defw II,FETCH,UDOT,LIT,-2,XPLUSLOOP,DOTS1
+.DOTS2  defw EXIT
+
+
+;X ?    a-addr --       print cell contents
+;   @ . ;
+    head QUESTION,1,"?",docolon,0,0
+        defw FETCH,DOT,EXIT
+
+
+;X CODE         "<spaces>name" --       Create code definition
+;   NSDS CREATE -5 ALLOT ;
+    head CODE,4,"CODE",docolon,0,0
+if WORDSET_REGIONS
+        defw NSDS
+endif ; WORDSET_REGIONS
+        defw CREATE,LIT,-5,ALLOT,EXIT
+
+
+;Z NEXT         --              Finish code definition
+;   0C3 C, next_code , ;
+    head NEXT,4,"NEXT",docolon,0,0
+        defw LIT,$0C3,CCOMMA
+        defw LIT,next_code,COMMA,EXIT
+
+
+; We define WORDS in terms of FWORDS, which lists words within
+; a defined range of "fast" code lengths. All fast words can be listed with
+; 128 1 FWORDS, since the largest fast length is 127 bytes, and all words
+; can be listed with 128 0 FWORDS, since non-fast words have a length of zero.
+; In general, use h l FWORDS, where l is the shortest length and h is the
+; largest length+1.
+
+;Z FWORDS  u1 u2  --          list fast words between lengths u1 & u2 in dict.
+;   SWAP 2>R 0 SORDER @
+;   IF  CR WINDOW? DROP *
+;       SORDER CELL+ @
+;       BEGIN  @ ?DUP
+;       WHILE  DUP COUNT + C@ 127 AND 2R@ WITHIN
+;              IF
+;                DUP C@ 1+ ROT SWAP -
+;                TUCK 1- 0< IF  NIP WINDOW? DROP * OVER C@ 1+ - SWAP
+;                               PW CR  
+;                           THEN
+;                DUP COUNT TYPE SPACE
+;                ROT 1+ ROT ROT
+;              THEN
+;              2 -
+;       REPEAT
+;       WINDOW? 2DROP 2* < IF  PW  THEN
+;   THEN  2R> 2DROP
+;   CR . ." words" ;
+    head FWORDS,6,"FWORDS",docolon,0,0
+        defw SWOP,TWOTOR,ZERO
+if WORDSET_SEARCHORDER
+        defw SORDER,FETCH,QBRANCH,WDS2
+endif ; WORDSET_SEARCHORDER
+        defw CRR
+if Z88_WINDOWS
+        defw WINDOWQ,DROP,STAR
+endif ; Z88_WINDOWS
+if WORDSET_SEARCHORDER
+        defw SORDER,CELLPLUS,FETCH
+else ; WORDSET_SEARCHORDER
+        defw LATEST
+endif ; WORDSET_SEARCHORDER
+.WDS1   defw FETCH,QDUP
+        defw QBRANCH,WDS4
+        defw DUP,COUNT,PLUS,CFETCH,LIT,127,AND,TWORFETCH,WITHIN
+        defw QBRANCH,WDS5
+if Z88_WINDOWS
+        defw DUP,CFETCH,ONEPLUS,ROT,SWOP,MINUS
+        defw TUCK,ONEMINUS,ZEROLESS,QBRANCH,WDS3
+        defw NIP,WINDOWQ,DROP,STAR,OVER,CFETCH,ONEPLUS,MINUS,SWOP
+        defw PW,CRR
+endif ; Z88_WINDOWS
+.WDS3   defw DUP,COUNT,TYPE,SPACE
+if Z88_WINDOWS
+        defw ROT,ONEPLUS,ROT,ROT
+else ; Z88_WINDOWS
+        defw SWOP,ONEPLUS,SWOP
+endif ; Z88_WINDOWS
+.WDS5   defw LIT,2,MINUS
+        defw BRANCH,WDS1
+.WDS4   
+if Z88_WINDOWS
+        defw WINDOWQ,TWODROP,TWOSTAR,LESS,QBRANCH,WDS2
+        defw PW
+endif ; Z88_WINDOWS
+.WDS2   defw TWORFROM,TWODROP,CRR,DOT,XSQUOTE
+        defm 5&"words"
+        defw TYPE,EXIT
+
+
+;X WORDS        --            list words
+;    128 0 FWORDS ;
+     head WORDS,5,"WORDS",docolon,0,0
+         defw LIT,128,ZERO,FWORDS,EXIT
+
+
+endif ; WORDSET_TOOLS

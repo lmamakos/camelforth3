@@ -1,0 +1,200 @@
+; ======================================================================
+; CamelForth: Base System: Control Structures (high-level words)
+; ======================================================================
+
+
+;C IF       -- adrs    conditional forward branch
+;   FAST?
+;   IF  compile code: ld a,b; or c; pop bc; jp z,
+;   ELSE  ['] qbranch ,BRANCH
+;   THEN
+;   HERE DUP ,DEST ;
+;   IMMEDIATE
+    head IF,2,"IF",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,IF1
+        defw LIT,$b178,COMMA,LIT,$cac1,COMMA
+        defw BRANCH,IF2
+endif ; WORDSET_FASTCODE
+.IF1    defw LIT,QBRANCH,COMMABRANCH
+.IF2    defw HERE,DUP,COMMADEST,EXIT
+
+;Z ?IF      -- adrs   non-destructive conditional forward branch
+;   FAST?
+;   IF  compile code: ld a,b;or c;jp z,
+;   ELSE  ['] DUP ,XT  ['] qbranch ,BRANCH
+;   THEN
+;   HERE DUP ,DEST ; IMMEDIATE
+    head QUERYIF,3,"?IF",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,QIF1
+        defw LIT,$b178,COMMA,LIT,$ca,CCOMMA
+        defw BRANCH,QIF2
+endif ; WORDSET_FASTCODE
+.QIF1   defw LIT,DUP,COMMAXT,LIT,QBRANCH,COMMABRANCH
+.QIF2   defw HERE,DUP,COMMADEST,EXIT
+
+;C THEN     adrs --        resolve forward branch
+;   HERE SWAP !DEST ; IMMEDIATE
+    head THEN,4,"THEN",docolon,1,0
+        defw HERE,SWOP,STOREDEST,EXIT
+
+;C ELSE     adrs1 -- adrs2    branch for IF..ELSE
+;   FAST?
+;   IF  compile code: jp
+;   ELSE  ['] branch ,BRANCH
+;   THEN
+;   HERE DUP ,DEST
+;   SWAP  POSTPONE THEN ; IMMEDIATE
+    head ELSE,4,"ELSE",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,ELSE1
+        defw LIT,$c3,CCOMMA
+        defw BRANCH,ELSE2
+endif ; WORDSET_FASTCODE
+.ELSE1  defw LIT,BRANCH,COMMABRANCH
+.ELSE2  defw HERE,DUP,COMMADEST
+        defw SWOP,THEN,EXIT
+
+;C UNTIL    adrs --   conditional backward branch
+;   FAST?
+;   IF  compile code: ld a,b; or c; pop bc; jp z,
+;   ELSE  ['] qbranch ,BRANCH
+;   THEN  ,DEST ; IMMEDIATE
+;   conditional backward branch
+    head UNTIL,5,"UNTIL",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,UNTIL1
+        defw LIT,$b178,COMMA,LIT,$cac1,COMMA
+        defw BRANCH,UNTIL2
+endif ; WORDSET_FASTCODE
+.UNTIL1 defw LIT,QBRANCH,COMMABRANCH
+.UNTIL2 defw COMMADEST,EXIT
+
+;X AGAIN    adrs --      uncond'l backward branch
+;   FAST?
+;   IF  compile code: jp
+;   ELSE  ['] branch ,BRANCH
+;   THEN  ,DEST ; IMMEDIATE
+;   unconditional backward branch
+    head AGAIN,5,"AGAIN",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,AGAIN1
+        defw LIT,$c3,CCOMMA
+        defw BRANCH,AGAIN2
+endif ; WORDSET_FASTCODE
+.AGAIN1 defw LIT,BRANCH,COMMABRANCH
+.AGAIN2 defw COMMADEST,EXIT
+
+;C REPEAT   adrs1 adrs2 --     resolve WHILE loop
+;   SWAP POSTPONE AGAIN POSTPONE THEN ; IMMEDIATE
+    head REPEAT,6,"REPEAT",docolon,1,0
+        defw SWOP,AGAIN,THEN,EXIT
+
+;C DO       -- adrs   L: -- 0
+;   ['] xdo ,XT   HERE     target for bwd branch
+;   0 >L ; IMMEDIATE           marker for LEAVEs
+    head DO,2,"DO",docolon,1,0
+        defw LIT,XDO,COMMAXT,HERE
+        defw ZERO,TOL,EXIT
+
+;X ?DO      -- addr1  L: -- 0 addr2
+;   0 >L                        marker for LEAVEs
+;   POSTPONE 2DUP POSTPONE =
+;   POSTPONE IF POSTPONE 2DROP
+;   POSTPONE ELSE >L            store conditional execution on LEAVE stack
+;   ['] (do) COMPILE, HERE ; IMMEDIATE
+    head QUESTIONDO,3,"?DO",docolon,1,0
+        defw ZERO,TOL
+        defw LIT,TWODUP,COMMAXT,LIT,EQUAL,COMMAXT
+        defw IF,LIT,TWODROP,COMMAXT
+        defw ELSE,TOL
+        defw LIT,XDO,COMMAXT,HERE,EXIT
+
+;Z ENDLOOP   adrs xt --   L: 0 a1 a2 .. aN --
+;   ,BRANCH  ,DEST                backward loop
+;   BEGIN L> ?DUP WHILE POSTPONE THEN REPEAT ;
+;                                 resolve LEAVEs
+; This is a common factor of LOOP and +LOOP.
+    nohead ENDLOOP,docolon
+        defw COMMABRANCH,COMMADEST
+.LOOP1  defw LFROM,QDUP,QBRANCH,LOOP2
+        defw THEN,BRANCH,LOOP1
+.LOOP2  defw EXIT
+
+;C LOOP    adrs --   L: 0 a1 a2 .. aN --
+;   ['] xloop ENDLOOP ;  IMMEDIATE
+    head LOOP,4,"LOOP",docolon,1,0
+        defw LIT,XLOOP,ENDLOOP,EXIT
+
+;C +LOOP   adrs --   L: 0 a1 a2 .. aN --
+;   ['] xplusloop ENDLOOP ;  IMMEDIATE
+    head PLUSLOOP,5,"+LOOP",docolon,1,0
+        defw LIT,XPLUSLOOP,ENDLOOP,EXIT
+
+;C LEAVE    --    L: -- adrs
+;   ['] UNLOOP ,XT
+;   ['] branch ,BRANCH   HERE DUP ,DEST  >L
+;   ; IMMEDIATE      unconditional forward branch
+    head LEAVE,5,"LEAVE",docolon,1,0
+        defw LIT,UNLOOP,COMMAXT
+        defw LIT,BRANCH,COMMABRANCH
+        defw HERE,DUP,COMMADEST,TOL,EXIT
+
+
+;X CASE   C: -- csys
+;   POSTPONE TRUE POSTPONE IF ; IMMEDIATE
+    head CASE,4,"CASE",docolon,1,0
+        defw LIT,TRUE,COMMAXT
+        defw IF,EXIT
+
+;X OF     C: -- ofsys           Runtime: ( x1 x2 -- | x1 )
+;   POSTPONE OVER POSTPONE = POSTPONE IF POSTPONE DROP ; IMMEDIATE
+    head OF,2,"OF",docolon,1,0
+        defw LIT,OVER,COMMAXT
+        defw LIT,EQUAL,COMMAXT
+        defw IF
+        defw LIT,DROP,COMMAXT
+        defw EXIT
+
+;X ENDOF  C: csys1 ofsys -- csys2
+;   SWAP POSTPONE THEN POSTPONE ELSE ; IMMEDIATE
+    head ENDOF,5,"ENDOF",docolon,1,0
+        defw SWOP,THEN,ELSE,EXIT
+
+;X ENDCASE  C: csys --          Runtime: ( x -- )
+;   POSTPONE DROP POSTPONE THEN ; IMMEDIATE
+    head ENDCASE,7,"ENDCASE",docolon,1,0
+        defw LIT,DROP,COMMAXT
+        defw THEN,EXIT
+
+;Z FOR          C: -- addr      Runtime: ( u --  R: -- u )
+;   POSTPONE >R HERE ; IMMEDIATE
+    head FOR,3,"FOR",docolon,1,0
+        defw LIT,TOR,COMMAXT
+        defw HERE,EXIT
+
+;Z STEP         C: addr --      Runtime: ( R: uN uN-1..u1 u0 -- )
+;   FAST?
+;   IF  HERE brnextn-brnexts ALLOT
+;       brnexts OVER brnextn-brnexts CMOVE
+;       bnxtj1+1-brnexts + !
+;   ELSE  ['] brstep ,BRANCH ,DEST
+;   THEN ; IMMEDIATE
+    head STEP,4,"STEP",docolon,1,0
+if WORDSET_FASTCODE
+        defw FASTQ
+        defw QBRANCH,STEP1
+        defw HERE,LIT,brnextn-brnexts,ALLOT
+        defw LIT,brnexts,OVER,LIT,brnextn-brnexts,CMOVE
+        defw LIT,bnxtj1+1-brnexts,PLUS,STORE
+        defw EXIT
+endif ; WORDSET_FASTCODE
+.STEP1  defw LIT,BRSTEP,COMMABRANCH,COMMADEST,EXIT
+
+

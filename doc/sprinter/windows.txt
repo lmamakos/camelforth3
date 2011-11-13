@@ -1,0 +1,67 @@
+Text Windowing
+==============
+
+Sprinter CamelForth provides a number of words for using text windows.
+A total of 8 windows (numbered 0-7) are available. When CamelForth is
+started, they are all set to the full screen size.
+
+Selecting Windows
+-----------------
+The following words are used to determine the current window used by output
+words such as EMIT and TYPE.
+
+    WINDOW  ( n -- )
+      Makes window n active
+    WINDOW?  ( -- w h n )
+      Returns the width (w), height (h) of the active window, and its
+      number (n)
+
+Redefining Windows
+------------------
+The following words are used to redefine the currently active window:
+
+    ATTRIB  ( u -- )
+      Changes the attributes (colours) used by the active window to "u":
+      Bit 7: blink on/off
+      Bit 6-4: background colour
+      Bit 3: intensity of foreground colour
+      Bit 2-0: foreground colour
+
+    OPENWINDOW  ( x y w h -- )
+      Sets top left corner of window to (x,y), with a width of w characters
+      and a height of h lines. Clears the window to the current attributes.
+      eg  20 10 40 10 OPENWINDOW
+
+    OPENTITLED  ( x y w h a u -- )
+      As OPENWINDOW, but uses the top line for a window title with text
+      defined by ( c u ).
+      eg  20 10 40 10 S" My Window" OPENTITLED
+
+    OPENPOPUP  ( x y w h a u -- )
+      As OPENTITLED, but the whole window is enclosed in a "box".
+      eg  20 10 40 10 S" My Box" OPENPOPUP
+
+Multitasking considerations
+---------------------------
+Tasks must share the 8 windows between them. However, each task can have
+its own "active" window. The initial window used by each task is the
+active one when "TASK!" is executed. An example of the use of windows
+in multitasking can be seen in the MULTDEMO.FTH file.
+
+Other graphics words
+--------------------
+Some words are also available for controlling the Sprinter modes. Only
+text modes are currently supported.
+
+    GETMODE  ( -- x)
+      Returns the current video mode. If screen 1 is being used, 256 is
+      added to the value.
+    SETMODE  ( x -- )
+      Sets the current video mode. If screen 1 is to be used, add 256
+      to the value.
+    SCREEN  ( n -- )
+      Sets the active screen (0 or 1) without changing video mode.
+    CINIT ( -- )
+      Sets the active screen to 0, the mode to 32x80, defines all windows
+      as fullscreen with white text on blue background, selects window 0
+      and clears the window.

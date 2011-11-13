@@ -1,0 +1,16 @@
+; ======================================================================
+; CamelForth: User Vars Initial Values: Per-task, system-dependent
+; System: Z88
+; ======================================================================
+
+
+; In this file, define the initial values of any extra per-task
+; user-variables you have defined, in the same order as in the
+; ipertask.dep file.
+
+
+; For the Z88, we only need any if the graphics option is selected
+
+;if Z88_GRAPHICS
+        defb 0          ; usr_gbounds
+;endif

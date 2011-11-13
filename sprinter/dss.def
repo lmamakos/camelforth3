@@ -1,0 +1,51 @@
+; ======================================================================
+; Sprinter Estex DSS Calls
+; ======================================================================
+
+
+; NB: This is only a small partial list
+
+
+; DSS Interface (rst $10)
+
+        defc    DSS             =       $10
+
+
+; DSS Calls
+
+        defc    DSS_CHDISK      =       $01
+        defc    DSS_CURDISK     =       $02
+        defc    DSS_CREATE      =       $0a
+        defc    DSS_CREATE_NEW_FILE =   $0b
+        defc    DSS_DELETE      =       $0e
+        defc    DSS_RENAME      =       $10
+        defc    DSS_OPEN        =       $11
+        defc    DSS_CLOSE       =       $12
+        defc    DSS_READ        =       $13
+        defc    DSS_WRITE       =       $14
+        defc    DSS_MOVE_FP     =       $15
+        defc    DSS_ATTRIB      =       $16
+        defc    DSS_MKDIR       =       $1b
+        defc    DSS_RMDIR       =       $1c
+        defc    DSS_CHDIR       =       $1d
+        defc    DSS_CURDIR      =       $1e
+        defc    DSS_SYSTIME     =       $21
+        defc    DSS_WAITKEY     =       $30
+        defc    DSS_SCANKEY     =       $31
+        defc    DSS_TESTKEY     =       $37
+        defc    DSS_SETWIN      =       $38
+        defc    DSS_SETWIN1     =       $39
+        defc    DSS_SETWIN2     =       $3a
+        defc    DSS_SETWIN3     =       $3b
+        defc    DSS_GETMEM      =       $3d
+        defc    DSS_FREEMEM     =       $3e
+        defc    DSS_EXIT        =       $41
+        defc    DSS_SETVMOD     =       $50
+        defc    DSS_GETVMOD     =       $51
+        defc    DSS_CURSOR      =       $53
+        defc    DSS_SELPAGE     =       $54
+        defc    DSS_SCROLL      =       $55
+        defc    DSS_CLEAR       =       $56
+        defc    DSS_RDCHAR      =       $57
+        defc    DSS_WRCHAR      =       $58
+        defc    DSS_PUTCHAR     =       $5b

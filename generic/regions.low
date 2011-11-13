@@ -1,0 +1,62 @@
+if WORDSET_REGIONS
+
+; ======================================================================
+; CamelForth: Regions & dataspaces (low-level words)
+; ======================================================================
+
+
+;Z CURNS    -- a-addr       holds current name/codespace pointer
+   nohead CURNS,docon
+        defw usr_curns
+
+;Z CURDS    -- a-addr       holds current dataspace pointer
+   nohead CURDS,docon
+        defw usr_curds
+
+;Z RAM          --              ; use RAM dataspace
+;   DPS CURDS ! ;
+    head RAM,3,"RAM",docode,0,ramn-ramf
+.ramf   ld hl,usr_dps
+        ld (usr_curds),hl
+.ramn
+        next
+
+;Z ROM2         --              ; use segment 2 ROM dataspace
+;   DPS 2 + CURDS ! ;
+    head ROM2,4,"ROM2",docode,0,rom2n-rom2f
+.rom2f  ld hl,usr_dps+2
+        ld (usr_curds),hl
+.rom2n
+        next
+
+;Z ROM1         --              ; use segment 1 ROM dataspace
+;   DPS 4 + CURDS ! ;
+    head ROM1,4,"ROM1",docode,0,rom1n-rom1f
+.rom1f  ld hl,usr_dps+4
+        ld (usr_curds),hl
+.rom1n
+        next
+
+;Z NS   --              set code/namespace to current dataspace
+;   CURDS @ CURNS ! ;   
+    head NS,2,"NS",docode,0,nspacn-nspacf
+.nspacf ld hl,(usr_curds)
+        ld (usr_curns),hl
+.nspacn
+        next
+
+;Z NSDS --              ensure namespace=dataspace
+;                       exception -4093 thrown if not
+    nohead NSDS,docode
+        exx
+        ld hl,(usr_curds)
+        ld de,(usr_curns)
+        and a
+        sbc hl,de
+        exx
+        jp z,next_code          ; okay if namespace=dataspace
+        ld bc,-4093
+        jp THROW                ; exception -4093 if not the same
+
+
+endif ; WORDSET_REGIONS

@@ -1,0 +1,39 @@
+if WORDSET_STRING
+
+; ======================================================================
+; CamelForth: ANS String (& Extension) wordsets (high-level words)
+; ======================================================================
+
+; The following string words are used by the base system and so are
+; not included here:  -TRAILING  CMOVE  CMOVE>
+
+
+;X BLANK        caddr u --
+;   BL FILL ;
+    head BLANK,5,"BLANK",docolon,0,0
+        defw BL,FILL,EXIT
+
+;X COMPARE      caddr1 u1 caddr2 u2 -- n        ANS string compare
+;   ROT 2DUP UMIN >R
+;   2SWAP R> S=
+;   DUP IF  NIP  ELSE  SWAP ROT - POLARITY  THEN
+;   NIP ;
+    head COMPARE,7,"COMPARE",docolon,0,0
+        defw ROT,TWODUP,UMIN,TOR
+        defw TWOSWAP,RFROM,SEQUAL
+        defw DUP,QBRANCH,compr1
+        defw NIP,BRANCH,compr2
+.compr1 defw SWOP,ROT,MINUS,POLARITY
+.compr2 defw NIP,EXIT
+
+;X SLITERAL     Compile: caddr u --     Run: -- caddr u
+;   POSTPONE (S")
+;   DUP C,
+;   >R HERE R@ CMOVE R> ALLOT ; IMMEDIATE
+    head SLITERAL,8,"SLITERAL",docolon,1,0
+        defw LIT,XSQUOTE,COMMAXT
+        defw DUP,CCOMMA
+        defw TOR,HERE,RFETCH,CMOVE,RFROM,ALLOT,EXIT
+
+
+endif ; WORDSET_STRING

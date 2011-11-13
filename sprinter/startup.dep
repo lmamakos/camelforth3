@@ -1,0 +1,461 @@
+; ======================================================================
+; CamelForth: Base System: Startup (system-dependent)
+; System: Sprinter
+; ======================================================================
+
+
+        module camel
+
+
+; ======================================================================
+; Modify these constants to suit your system
+; ======================================================================
+
+        defc    cforigin=$c100-22               ; ORG address
+        defc    cfissue=$01                     ; CamelForth issue (BCD, $00-$99)
+        ; NB: The single-digit CamelForth version number, cfver, is defined
+        ;     in generic/parser.low - the full displayed version number will
+        ;     be:  cfver.cfissue
+
+; Stack sizes to allocate for additional tasks (only relevant for multi-
+; tasking; this does not affect the main terminal task stack sizes).
+
+        defc    DATA_STACK_SIZE = 256           ; 128 cells per data stack
+        defc    RET_STACK_SIZE  = 128           ; 64 cells per return stack
+
+; Region start and end addresses (for dictionary pointers). Any of these that
+; you don't define will automatically be set to the first/last available
+; location following CamelForth itself. Only region0 is relevant if the
+; Regions wordset is not being used.
+
+; On the Sprinter, all regions are the same, starting at $4000 and ending
+; just before the stack, at $bdfe.
+
+        defc    region0_dp      = $4000
+        defc    region0_end     = $bdee
+        defc    region1_dp      = $4000
+        defc    region1_end     = $bdee
+        defc    region2_dp      = $4000
+        defc    region2_end     = $bdee
+
+
+; ======================================================================
+; Allocation of memory areas.
+;
+; The following must be defined (using defc or defvars) to point to
+; areas of RAM (not necessarily in this order, or contigious):
+;
+;       userst          ; User variables (125 bytes + system-dependent)
+;       uinitadd        ; Holds start of UINIT (2 bytes)
+;       initsp          ; Holds parameter stack base (2 bytes)
+;       usr_hold        ; HOLD area, 34 bytes
+;       usr_pad         ; PAD, 84 bytes
+;       usr_rstackbot   ; return stack, low address limit, at least 186 bytes
+;       usr_rstacktop   ; return stack, high address limit+1
+;       usr_tib         ; TIB, 80 bytes
+;       usr_zpad        ; 0PAD, 256 bytes (only required for WORDSET_ZSTRING)
+;       usr_fline       ; file line input, 128 bytes (only required for WORDSET_FILE)
+;       usr_stringscr   ; string scratch, 128 bytes (only required for WORDSET_FILE)
+;
+; The directive  'include "uservars.low"'  should appear in this section,
+; after the definition of 'userst'. After the include, you can use
+; 'userend' which points to the first location after the user variables.
+; ======================================================================
+
+
+; Sprinter Memory allocation
+
+defvars $c100 {
+        uinitadd        ds.w    1               ; where UINIT is
+        initsp          ds.w    1
+        userst          ds.b    1               ; start of uservars
+}
+
+include "uservars.low"
+
+defvars userend {
+        usr_hold        ds.b    34              ; HOLD area, 34 bytes
+        usr_pad         ds.b    84              ; PAD, 84 bytes
+        usr_rstackbot   ds.w    93              ; return stack, 93 words
+        usr_tib         ds.b    80              ; TIB, 80 bytes
+        usr_zpad        ds.b    256             ; 0PAD, 256 bytes
+        usr_fline       ds.b    128             ; file line input, 128 bytes
+        usr_stringscr   ds.b    128             ; string scratch, 128 bytes
+        usr_cmdline     ds.b    256             ; Sprinter-specific command tail, 256 bytes
+        usr_windows     ds.b    8*8             ; Sprinter-specific window defs, 64 bytes
+        binary_start    ds.b    1               ; dummy, gives start of executable
+}
+
+defc    usr_rstacktop   =       usr_tib
+
+
+; ======================================================================
+; Include any assembler definitions files here that you need
+; ======================================================================
+
+        include "dss.def"
+
+
+; ======================================================================
+; The system-dependent initialisation code follows. This may include an
+; executable file header (or in the case of the Z88, an application DOR)
+; for example.
+;
+; Code similar to this should be included to set up some required data
+; and enter CamelForth itself. It isn't necessary to set up other
+; registers (IX,IY,DE,BC) as this is done by COLD.
+;
+;       ld      hl,stduinit
+;       ld      (uinitadd),hl   ; set up the address of UINIT
+;       ld      (initsp),sp     ; set up the base for the parameter stack
+;       jp      COLD            ; enter top-level Forth word
+;
+; Somewhere you should also define the signon message, which is used by
+; CAMEL (the default word for (COLD).) Suitable code is:
+;
+; .signon_msg
+;       defm    "My System CamelForth v"
+;       defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')&" "
+; .signon_msgend
+; ======================================================================
+
+
+        ORG     cforigin                        ; code starts after this
+
+
+
+; ======================================================================
+; REMAINDER OF THIS FILE IS SPRINTER-SPECIFIC
+; ======================================================================
+
+
+; ======================================================================
+; Sprinter EXE file header
+; ======================================================================
+
+.exeheader
+        include "exehead.frg"           ; the header itself
+
+.loadaddr
+        defs    binary_start-cforigin
+
+        defc    data_vidmode = $bff0
+        defc    data_memhandle = $bff2
+        defc    data_exehandle = $bff3
+
+; ======================================================================
+; Sprinter startup code
+; ======================================================================
+
+.mainentry
+        ld      a,(ix-3)        ; current file handle
+        ld      (data_exehandle),a      ; save it
+        push    ix
+        pop     hl
+        ld      de,usr_cmdline-$4000
+        ld      bc,256
+        ldir            ; copy command-line tail 
+
+; Allocate memory banks for segments 1 & 3
+
+        ld      b,2             ; need 2x16K banks
+        ld      c,DSS_GETMEM
+        rst     DSS
+        jp      c,nomem         ; no good if couldn't get it
+        push    af              ; save block handle
+        ld      b,0
+        ld      c,DSS_SETWIN1
+        rst     DSS             ; page in first bank to segment 1
+        jp      c,pageerror
+        pop     af
+        push    af
+        ld      b,1
+        ld      c,DSS_SETWIN3
+        rst     DSS             ; page in second bank to segment 3
+        jp      c,pageerror
+        pop     af
+        ld      (data_memhandle),a        ; save memory handle
+
+; Copy the image to it's correct place in segment 3
+
+        ld      hl,$8000
+        ld      de,$c000
+        ld      bc,$4000
+        ldir
+        jp      loadimage       ; and jump to the next part in segment 3
+
+; Load the remainder of the EXE image
+
+.loadimage
+        ld      de,(exeimagesize)
+        ld      a,d
+        or      e
+        jr      z,noimage       ; don't load a null image
+        ld      hl,$4000
+        ld      a,(data_exehandle)
+        ld      c,DSS_READ
+        rst     DSS             ; read the remainder of the image
+.noimage
+        push    af              ; save Fc=0 if success/no image
+        ld      a,(data_exehandle)
+        ld      c,DSS_CLOSE
+        rst     DSS             ; close the EXE file
+        pop     af
+        jr      c,badmode       ; exit if loading error
+
+; Determine the screen details
+
+.setupscreen
+        ld      c,DSS_GETVMOD
+        rst     DSS             ; get video mode
+        ld      c,a
+        ld      (data_vidmode),bc       ; save it for exiting
+        jr      c,badmode
+
+        ld      hl,$1f27        ; 32x40
+        cp      2
+        jr      z,gotmode
+        ld      hl,$1f4f        ; 32x80
+        cp      3
+        jr      nz,badmode
+.gotmode
+if SPRINTER_WINDOWS
+        ld      (usr_windows+sp_limitx),hl      ; save limits in window 0
+else
+        ld      (sp_size),hl    ; save size
+endif
+        ld      c,DSS_CURSOR
+        rst     DSS             ; get cursor position to DE
+if SPRINTER_WINDOWS
+        ld      (usr_windows+sp_cursorx),de     ; save cursor pos in window 0
+else
+        ld      (sp_cursor),de  ; save cursor position
+endif
+        ld      c,DSS_RDCHAR
+        rst     DSS             ; read test character for attribute
+        ld      a,b
+if SPRINTER_WINDOWS
+        ld      (usr_windows+sp_attr),a         ; save attribute in window 0
+        ld      hl,0
+        ld      (usr_windows+sp_originx),hl     ; set 0,0 origin for window 0
+else
+        ld      (sp_attr),a     ; save attribute value
+endif
+
+if SPRINTER_WINDOWS
+; Duplicate window 0 to the other windows, except the cursor position which is
+; set to the top left
+        ld      hl,usr_windows
+        ld      de,usr_windows+8
+        ld      bc,8
+        ldir                    ; copy window 0 to window 1
+        ld      bc,(usr_windows+8+sp_originx)
+        ld      (usr_windows+8+sp_cursorx),bc   ; reset window 1 cursor
+        ld      bc,6*8
+        ldir                    ; copy window 1 to windows 2..7
+endif
+
+; Now the standard startup code
+
+        ld      hl,stduinit
+        ld      (uinitadd),hl   ; set up the address of UINIT
+        ld      (initsp),sp     ; set up the base for the parameter stack
+        jp      COLD            ; enter top-level Forth word
+
+; If it all goes pear-shaped
+
+.pageerror
+        pop     af              ; retrieve memory handle
+        ld      c,DSS_FREEMEM
+        rst     DSS
+.nomem  ld      b,$1e           ; give "no free memory" return code
+        ld      c,DSS_EXIT
+        rst     DSS
+        ret
+
+.badmode
+        ld      a,(data_memhandle)        ; get memory handle of extra 16K blocks
+        ld      c,DSS_FREEMEM
+        rst     DSS             ; give them back
+        ld      b,$20           ; unknown error
+        ld      c,DSS_EXIT
+        rst     DSS
+        ret
+
+
+; The signon message
+
+.signon_msg
+        defm    "Sprinter CamelForth v"
+        defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')&" "
+.signon_msgend
+
+
+
+if !SPRINTER_WINDOWS
+
+; Terminal I/O is normally dealt with in the windows.spr file, but if
+; windowing is not required then this minimal console implementation is used
+
+; The terminal character output routine, called by the charout.frg fragment
+; We support the following control characters:
+;   8 cursor left (wrappable)
+;   9 cursor right (wrappable)
+;  12 clear screen
+;  13 carriage return
+
+.sp_cursor
+        defw    0               ; LSB=col, MSB=line
+.sp_size
+        defw    0               ; LSB=max col, MSB=max line
+.sp_attr
+        defb    0               ; attribute byte to display
+
+.sprinter_charout
+        push    iy
+        push    ix
+        push    hl
+        push    de
+        push    bc
+        ld      de,(sp_cursor)  ; D=line, E=col
+        ld      c,a             ; save char
+        call    validate_pos    ; DE=validated position
+        ld      a,c             ; A=char
+        cp      out_char_left
+        jr      z,do_char_left
+        cp      out_char_right
+        jr      z,do_char_right
+        cp      12
+        jr      z,do_char_clear
+        cp      13
+        jr      z,do_char_newline
+        push    de
+        ld      bc,(sp_attr-1)  ; B=attribute
+        ld      c,DSS_WRCHAR
+        rst     DSS             ; output character
+        pop     de
+.do_char_right
+        inc     e               ; update position
+.move_cursor
+        call    validate_pos
+.endcharout
+        pop     bc
+        pop     de
+        pop     hl
+        pop     ix
+        pop     iy
+        ret
+.do_char_left
+        ld      a,e
+        and     a
+        jr      z,left_wrap
+        dec     e               ; update position
+        jr      move_cursor
+.left_wrap
+        ld      a,d
+        and     a
+        jr      z,move_cursor   ; do nothing if at top left
+        ld      a,(sp_size)
+        ld      e,a             ; E=rightmost column
+        dec     d               ; up one line
+        jr      move_cursor
+.do_char_newline
+        ld      e,0             ; start of line
+        inc     d               ; next line
+        jr      move_cursor
+.do_char_clear
+        ld      de,0
+        ld      (sp_cursor),de  ; reset cursor pos
+        ld      hl,(sp_size)
+        inc     h
+        inc     l
+        ld      a,(sp_attr)     ; B=attribute
+        ld      b,a
+        ld      a,' '
+                                ; don't bother to save IY as we're done
+        ld      c,DSS_CLEAR
+        rst     DSS             ; clear the window
+        jr      endcharout
+
+.validate_pos
+        ld      hl,(sp_size)
+        ld      a,l
+        cp      e
+        jr      nc,columnokay
+        ld      e,0
+        inc     d
+.columnokay
+        ld      a,h
+        cp      d
+        jr      nc,rowokay
+        dec     d
+        push    bc
+        push    de
+        ld      de,0
+        inc     h
+        inc     l
+        push    hl
+        ld      b,1
+        xor     a               ; this should clear the bottom row, but doesn't
+        ld      c,DSS_SCROLL
+        rst     DSS
+        pop     hl
+        pop     de
+        push    de
+        ld      e,0
+        ld      h,1             ; 1 line to clear
+        ld      bc,(sp_attr-1)  ; B=attribute
+        ld      a,' '
+        ld      c,DSS_CLEAR
+        rst     DSS             ; clear the line
+        pop     de
+        pop     bc
+.rowokay
+        ld      (sp_cursor),de
+        ret
+
+
+; Cursor hide/show
+
+.sprinter_cursor
+        push    iy
+        push    ix
+        push    hl
+        push    de
+        push    bc
+        ld      de,(sp_cursor)
+        call    validate_pos
+        ld      c,DSS_RDCHAR
+        rst     DSS             ; read the existing character
+        ld      e,a
+        ld      a,b
+        and     7               ; A=existing ink colour, low 3 bits
+        rlca
+        rlca
+        rlca
+        rlca
+        ld      d,a             ; D=new paper colour
+        ld      a,b
+        rrca
+        rrca
+        rrca
+        rrca
+        and     7               ; A=existing paper colour
+        ld      c,a             ; C=new ink colour
+        ld      a,b
+        and     @10001000       ; A=blink/bright
+        or      d               ; combine paper
+        or      c               ; combine ink
+        ld      b,a             ; B=attributes
+        ld      a,e             ; A=char
+        ld      de,(sp_cursor)
+        ld      c,DSS_WRCHAR
+        rst     DSS             ; rewrite character
+        pop     bc
+        pop     de
+        pop     hl
+        pop     ix
+        pop     iy
+        ret
+
+endif ; !SPRINTER_WINDOWS

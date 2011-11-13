@@ -1,0 +1,27 @@
+if WORDSET_ZSTRING
+
+; ======================================================================
+; CamelForth: Null-terminated string handling (high-level words)
+; ======================================================================
+
+
+;Z 0PAD         -- addr         Null-terminated string scratch area
+    head ZEROPAD,4,"0PAD",docon,0,0
+        defw usr_zpad
+
+;Z (0")         -- c-addr       run-time action of 0"
+;   R> COUNT OVER SWAP + ALIGNED >R ;
+    nohead BRZQUOTE,docolon
+        defw RFROM,COUNT,OVER,SWOP,PLUS,TOR,EXIT
+
+;Z 0"           "ccc<quote>" -- compile null-terminated string
+;   POSTPONE (0")  HERE (")
+;   DUP C@ 1+ SWAP C!
+;   0 C, ; IMMEDIATE
+    head ZQUOTE,2,"0"&$22,docolon,1,0
+        defw LIT,BRZQUOTE,COMMAXT,HERE,BRQUOTE
+        defw DUP,CFETCH,ONEPLUS,SWOP,CSTORE
+        defw ZERO,CCOMMA,EXIT
+
+
+endif ; WORDSET_ZSTRING

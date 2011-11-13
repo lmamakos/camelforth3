@@ -1,0 +1,15 @@
+; ======================================================================
+; CamelForth: Base System: Text interpreter/Parser (system-dependent words)
+; System: ZX Spectrum (generic 48K+)
+; ======================================================================
+
+
+; This word is purely optional, and should make CamelForth exit back to
+; any underlying operating system. If this is not relevant for your
+; system, just comment out or delete the definition below.
+
+;X BYE     i*x --    exit application
+    head BYE,3,"BYE",docode,0,byen-byef
+.byef   rst     $00             ; do a reset
+.byen
+

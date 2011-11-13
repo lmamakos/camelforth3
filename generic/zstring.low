@@ -1,0 +1,27 @@
+if WORDSET_ZSTRING
+
+; ======================================================================
+; CamelForth: Null-terminated string handling (low-level words)
+; ======================================================================
+
+
+;Z S>0   c-addr n -- c-addr'   Convert string to null-terminated
+    head STRTONUL,3,"S>0",docode,0,strnun-strnuf
+.strnuf pop hl          ; HL=source address
+        ld b,0          ; ensure count < 256 to avoid memory corruption
+        push de         ; save IP
+        ld de,usr_zpad
+        ld a,c
+        and a
+        jr z,STRTONUL2  ; skip copy if zero length
+        ldir            ; copy
+.STRTONUL2
+        ld a,c
+        ld (de),a       ; add nul
+        pop de
+        ld bc,usr_zpad  ; TOS=address of null-terminated string (0PAD)
+.strnun
+        next
+
+
+endif ; WORDSET_ZSTRING

@@ -1,0 +1,78 @@
+; ======================================================================
+; CamelForth: OZ Special Features (Z88-specific)
+; ======================================================================
+
+
+;Z CHECKMAIL    c-addr -- c-addr n true | false         Check for mail
+    head CHECKMAIL,9,"CHECKMAIL",docode,0,endmail-chkmail
+.chkmail push de                ; save IP
+        ld d,b
+        ld e,c
+        ld hl,usr_zpad
+        ld bc,255
+        ld a,4          ; SR_RPD, read mailbox data
+        call_oz(os_sr)
+        pop de          ; restore IP
+        jr c,nomail     ; move on if mail not found
+        push hl         ; 3OS=buffer address
+        push bc         ; 2OS=data length
+        ld bc,-1        ; true, got mail
+        jr endmail
+.nomail ld bc,0         ; false, no mail
+.endmail
+        next
+
+;Z SENDMAIL     c-addr1|0 c-addr2 n --  Send data to mailbox
+    head SENDMAIL,8,"SENDMAIL",docode,0,smailn-smailf
+.smailf pop hl          ; HL=data address
+        ex de,hl
+        ex (sp),hl
+        ex de,hl        ; save IP, DE=mailtype
+        ld a,3          ; SR_WPD, write mailbox data
+        call_oz(os_sr)
+        pop de          ; restore IP
+        pop bc          ; get new TOS
+.smailn
+        next
+
+;Z *CLI  c-addr n --    Invoke the CLI
+    head STARCLI,4,"*CLI",docolon,0,0
+        defw SWOP,OVER,STRTONUL,dostarcli
+.dostarcli
+        ld h,b
+        ld l,c          ; HL=address
+        pop bc
+        ld b,0          ; C=length of string
+        push de         ; save IP, just in case
+        call_oz(dc_icl)
+        pop de          ; restore IP
+        pop bc          ; get new TOS
+        jp EXIT
+
+;Z *NAME  c-addr n --   Name the current instantiation of CamelForth
+    head STARNAME,5,"*NAME",docolon,0,0
+        defw STRTONUL,dostarname
+.dostarname
+        ld h,b
+        ld l,c
+        call_oz(dc_nam)
+        pop bc          ; get new TOS
+        jp EXIT
+
+;Z EXP? -- flag                         Is this Z88 expanded?
+     head EXPQ,4,"EXP?",docode,0,notexp-expqf
+.expqf  push ix
+        push de
+        ld ix,-1
+        ld de,0
+        ld a,3          ; FA_EOF
+        call_oz(os_frm)
+        pop de
+        pop ix
+        push bc
+        ld bc,0
+        jr nz,notexp    ; move on if not expanded
+        dec bc
+.notexp
+        next
+

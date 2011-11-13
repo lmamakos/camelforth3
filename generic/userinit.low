@@ -1,0 +1,67 @@
+; ======================================================================
+; CamelForth: User Variables: Initial values
+; ======================================================================
+
+
+.stduinit
+        defw -1         ; PENDING-CHAR
+        defw CAMEL      ; (COLD) vector
+        defw DROP       ; (KEY) vector
+        defw DROP       ; (ACC_EVT) vector
+        defw NOOP       ; (ACC_MAIL) vector
+        defw CEMIT      ; EMIT
+        defw CKEY       ; KEY
+        defw CTYPE      ; TYPE
+        defw EKEYS      ; EKEY
+        defw lastword   ; LATEST
+        defw lastenv    ; E0
+        defw usr_dps+0  ; CURDS (RAM)
+        defw region0_dp ; DPS 0==RAM
+if WORDSET_REGIONS
+        defw region1_dp ;     1==ROM2
+        defw region2_dp ;     2==ROM1
+        defw usr_dps+0  ; CURNS (RAM)
+else
+        defs 6
+endif
+if WORDSET_SEARCHORDER
+        defw usr_wids   ; NEXTLIST
+        defw lastword   ; FORTH-WORDLIST
+        defw 0,0,0,0    ; 8 new wordlists
+        defw 0,0,0,0
+        defw usr_forth  ; CURRENT
+        defw 1          ; SORDER (9 cells)
+        defw usr_forth
+        defw 0,0,0,0,0,0,0
+else
+        defs 40
+endif
+if WORDSET_MULTI
+        defw NOOP       ; PAUSE
+        defw BRRUN      ; RUN
+else ; WORDSET_MULTI
+        defs 4
+endif ; WORDSET_MULTI
+if WORDSET_BLOCK
+        defw 0          ; 'BUFFER
+        defb 0          ; #BUFS
+else ; WORDSET_BLOCK
+        defs 3
+endif ; WORDSET_BLOCK
+
+        include "initsgbl.dep"          ; system-dependent global initialisation
+
+; These are the per-task initial values
+
+if WORDSET_MULTI
+        defw pertask_start              ; LINK
+else
+        defs 2
+endif
+        defw 10                         ; BASE
+        defw 0                          ; S0
+        defw usr_rstacktop              ; R0
+
+        include "initspt.dep"           ; system-dependent per-task initialisation
+
+

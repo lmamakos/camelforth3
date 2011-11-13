@@ -1,0 +1,20 @@
+; ======================================================================
+; CamelForth: Base System: Text interpreter/Parser (system-dependent words)
+; System: Z88
+; ======================================================================
+
+
+; This word is purely optional, and should make CamelForth exit back to
+; any underlying operating system. If this is not relevant for your
+; system, just comment out or delete the definition below.
+
+;X BYE     i*x --    exit application
+    head BYE,3,"BYE",docode,0,byen-byef
+.byef   ld sp,(initsp)  ; restore initial SP
+        pop bc          ; and get rid of dummy value
+        xor a           ; no error to display
+        ld hl,clients
+        dec (hl)        ; remove our instance from #clients
+        call_oz(os_bye)
+.byen
+
