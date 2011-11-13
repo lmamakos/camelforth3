@@ -12,6 +12,9 @@ defvars usr_zdeppertask {
 
 ; List your user variables here
 
+;if SPRINTER_GRAPHICS
+        usr_coords      ds.w    2               ; last graphics point plotted
+;endif ; SPRINTER_GRAPHICS
 
 ; Don't modify beyond here
 

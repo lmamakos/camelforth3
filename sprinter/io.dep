@@ -26,15 +26,17 @@
 
 ;Z CINIT --         initialise the console window
 ;(windowing)
-;   3 SETMODE 0 WINDOW $17 ATTRIB 0 0 80 32 OPENWINDOW
-;   usr_windows usr_windows+8 7*8 CMOVE ;
+;   3 SETMODE
+;   8 FOR  R@ 1- WINDOW $17 ATTRIB 0 0 80 32 OPENWINDOW  STEP ;
 ;(non-windowing)
 ;   12 EMIT ;
     head CINIT,5,"CINIT",docolon,0,0
 if SPRINTER_WINDOWS
-        defw    LIT,3,SETMODE,ZERO,WINDOW,LIT,$17,ATTRIB
+        defw    LIT,3,SETMODE,LIT,8,TOR
+.cinit1 defw    RFETCH,ONEMINUS,WINDOW,LIT,$17,ATTRIB
         defw    ZERO,ZERO,LIT,80,LIT,32,OPENWINDOW
-        defw    LIT,usr_windows,LIT,usr_windows+8,LIT,56,CMOVE,EXIT
+        defw    BRSTEP,cinit1
+        defw    EXIT
 else ; SPRINTER_WINDOWS
 if WORDSET_FACILITY
         defw    PAGE,EXIT
@@ -187,7 +189,7 @@ endif ; WORDSET_MULTI
 ;   BEGIN  EKEY
 ; then
 ;          DUP 13 <>
-;   WHILE  DUP 31 U> OVER 127 U< AND
+;   WHILE  DUP 31 U> OVER 256 U< AND
 ;          IF  >R 2OVER U>
 ;              IF  R@ CEMIT
 ;                  DUP 2OVER ROT TUCK + DUP 1+ 2SWAP - CMOVE>
@@ -230,6 +232,15 @@ endif ; WORDSET_MULTI
 if SOFTWARE_CURSOR
         defw scurs1
 .scurs1
+if SPRINTER_GRAPHICS            ; make sure the window mode is set to fixed-width font
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        push    iy
+        push    hl
+        pop     iy
+        set     6,(iy+sp_mode)
+        pop     iy
+endif
         include "cursshow.frg"  ; show the software cursor if necessary
         ld de,caccA
         jp EKEY
@@ -247,9 +258,7 @@ endif
         cp in_char_cr
         jp z,cacend             ; out of loop if CR
         cp 32
-        jr c,cacoth
-        cp 128
-        jr nc,cacoth            ; by this stage, 32<=char=<127
+        jr c,cacoth             ; move on for control characters
         pop bc
         pop hl
         exx
@@ -413,6 +422,15 @@ endif
         pop hl                  ; L=original INACCEPT
         ld a,l
         ld (usr_inaccept),a     ; reset INACCEPT
+if SPRINTER_GRAPHICS            ; make sure the window mode is reset
+        ld      l,(iy+usr_activewin)
+        ld      h,(iy+usr_activewin+1)
+        push    iy
+        push    hl
+        pop     iy
+        res     6,(iy+sp_mode)
+        pop     iy
+endif
         jp EXIT
 
 ; Subroutine to emit HL repetitions of char in C

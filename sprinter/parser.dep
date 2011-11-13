@@ -79,7 +79,8 @@
 ;   $4000 HERE OVER - DUP exeimagesize !
 ;   2SWAP W/O CREATE-FILE THROW >R
 ;   exeheadercopy 22 R@ WRITE-FILE THROW
-;   loadaddr exeend-loadaddr R@ WRITE-FILE THROW
+;   loadaddr exeend/gsubsysst-loadaddr R@ WRITE-FILE THROW
+; IF SPRINTER_GRAPHICS: extra code to save graphics segment
 ;   R@ WRITE-FILE THROW
 ;   R> CLOSE-FILE THROW ;
     head SAVEEXE,8,"SAVE-EXE",docolon,0,0
@@ -88,6 +89,24 @@
         defw    DUP,LIT,exeimagesize,STORE
         defw    TWOSWAP,WSLASHO,CREATEFILE,THROW,TOR
         defw    LIT,exeheadercopy,LIT,22,RFETCH,WRITEFILE,THROW
+if SPRINTER_GRAPHICS
+        defw    LIT,loadaddr,LIT,gsubsysst-loadaddr,RFETCH,WRITEFILE,THROW
+        defw    sexe2
+.sexe2  in      a,(seg1)
+        push    af              ; save seg 1 binding
+        ld      a,(data_graphpage)
+        out     (seg1),a        ; bind graphics subsystem to seg 1
+        ld      de,sexe3
+        jp      LIT
+.sexe3  defw    $4000,LIT,grphimagesize,FETCH,RFETCH,WRITEFILE,THROW
+        defw    sexe4
+.sexe4  pop     af              ; restore seg 1 binding
+        out     (seg1),a
+        ld      de,sexe5
+        next
+.sexe5
+else
         defw    LIT,loadaddr,LIT,exeend-loadaddr,RFETCH,WRITEFILE,THROW
+endif ; SPRINTER_GRAPHICS
         defw    RFETCH,WRITEFILE,THROW
         defw    RFROM,CLOSEFILE,THROW,EXIT

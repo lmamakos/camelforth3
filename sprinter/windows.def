@@ -1,0 +1,26 @@
+; ======================================================================
+; Sprinter CamelForth - Windows definitions
+; ======================================================================
+
+
+; The data required for each window
+; Changing the size of this structure requires changes to the calculations in WINDOW
+; Also, a lot of initialisation code in startup.def must be altered
+; The first three members are assumed to be in this order by the initialisation code
+
+defvars 0 {
+        sp_number       ds.b    1       ; window number, 0-7 : MUST BE FIRST MEMBER!!
+        sp_cursorx      ds.w    1       ; col (only low byte used for text): MUST BE 2ND!!
+        sp_cursory      ds.b    1       ; line : MUST BE 3RD!!
+        sp_originx      ds.w    1       ; min col (only low byte used for text)
+        sp_originy      ds.b    1       ; min line
+        sp_limitx       ds.w    1       ; max col (only low byte used for text)
+        sp_limity       ds.b    1       ; max line
+        sp_attr         ds.w    1       ; attribute (only low byte used for text)
+        sp_font         ds.b    1       ; font number (graphics only)
+        sp_fontaddr     ds.w    1       ; font screen address (graphics only)
+        sp_mode         ds.b    1       ; mode: bit 7=graphics/text
+                                        ;       bit 6=set for fixed width font
+        sp_size         ds.b    1       ; dummy, gives size (currently 16 bytes)
+}
+

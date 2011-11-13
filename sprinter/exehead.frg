@@ -9,7 +9,11 @@
         defb    $00                             ; EXE version
         defw    loadaddr-exeheader              ; code offset low
         defw    $0000                           ; code offset high
+if SPRINTER_GRAPHICS
+        defw    gsubsysst-loadaddr
+else
         defw    exeend-loadaddr                 ; end-beg; primary loader
+endif ; SPRINTER_GRAPHICS
         defw    0,0,0                           ; 3 reserved words
         defw    $8100                           ; load address
         defw    binary_start+$8100-$c100        ; start address

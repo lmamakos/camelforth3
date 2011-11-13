@@ -64,8 +64,10 @@ CREATE p6 32 ALLOT
     IF  S" call " 2OVER putstrings
         2DUP S" docolon" COMPARE 0= >R
         2DUP S" docon" COMPARE 0= >R
+        2DUP S" dosubsys" COMPARE 0= >R
+        2DUP S" douser" COMPARE 0= >R
         2DUP S" dodefer" COMPARE 0=
-        R> OR R> OR 0=
+        R> OR R> OR R> OR R> OR 0=
         IF  S" defw cforigin + (ASMPC+2)" putline  THEN
     THEN
     2DROP ;

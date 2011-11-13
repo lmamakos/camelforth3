@@ -1,0 +1,14 @@
+; ======================================================================
+; Sprinter Hardware ports
+; ======================================================================
+
+        defc    vpage   =       $50
+        defc    yport   =       $89
+        defc    seg0    =       $82
+        defc    seg1    =       $a2
+        defc    seg2    =       $c2
+        defc    seg3    =       $e2
+        defc    fastram_on =    $fb
+        defc    fastram_off =   $7b
+
+        defc    safe_yport =    $ff     ; a safe value to leave in yport

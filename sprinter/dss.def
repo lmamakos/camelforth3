@@ -1,15 +1,22 @@
 ; ======================================================================
-; Sprinter Estex DSS Calls
+; Sprinter Estex DSS & BIOS Calls
 ; ======================================================================
 
 
 ; NB: This is only a small partial list
 
 
+; BIOS Interface (rst $8)
+
+        defc    BIOS            =       $8
+
 ; DSS Interface (rst $10)
 
         defc    DSS             =       $10
 
+; BIOS Calls
+
+        defc    BIOS_PIC_SET_PAL =      $a4
 
 ; DSS Calls
 

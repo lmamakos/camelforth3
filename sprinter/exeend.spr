@@ -6,3 +6,12 @@
         defw    0       ; the size of the extra EXE image
 .exeend
                         ; the end marker for the executable image
+
+if SPRINTER_GRAPHICS
+.grphimagesize
+        defw    gsubsysend-gsubsysst    ; the size of the graphics subsystem
+
+.gsubsysst
+        binary  "graphics.bin"
+.gsubsysend
+endif ; SPRINTER_GRAPHICS

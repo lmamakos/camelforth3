@@ -18,6 +18,12 @@ defvars usr_ideppertask {
 ;if SPRINTER_WINDOWS
         usr_activewin   ds.w    1       ; address of active window
 ;endif ; SPRINTER_WINDOWS
+;if SPRINTER_GRAPHICS
+        usr_gmode       ds.b    1       ; graphics bounding and ROP mode
+        usr_gcolour     ds.b    1       ; graphics colour
+        usr_gcoltest    ds.b    1       ; graphics flood fill test colour
+        usr_gpattern    ds.b    1       ; graphics pattern number
+;endif ; SPRINTER_GRAPHICS
 
 ; Don't modify beyond here
 

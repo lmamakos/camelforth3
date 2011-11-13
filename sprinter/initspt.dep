@@ -12,3 +12,9 @@
 ;if SPRINTER_WINDOWS
         defw    usr_windows     ; usr_activewin
 ;endif ; SPRINTER_WINDOWS
+;if SPRINTER_GRAPHICS
+        defb    0               ; usr_gmode
+        defb    0               ; usr_gcolour
+        defb    0               ; usr_gcoltest
+        defb    0               ; usr_gpattern
+;endif ; SPRINTER_GRAPHICS

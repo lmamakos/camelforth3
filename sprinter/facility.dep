@@ -28,16 +28,16 @@ if WORDSET_FACILITY
 ;X AT-XY   x y --    move cursor to (x,y)
     head ATXY,5,"AT-XY",docode,0,0
         ld      a,c     ; A=y
-        pop     bc      ; C=x
+        pop     bc      ; BC=x
         ld      l,(iy+usr_activewin)
         ld      h,(iy+usr_activewin+1)
-        inc     hl
-        inc     hl
-        inc     hl
-        inc     hl
-        ld      (hl),c
-        inc     hl
-        ld      (hl),a
+        push    iy
+        push    hl
+        pop     iy      ; IY=window address
+        ld      (iy+sp_cursorx),c
+        ld      (iy+sp_cursorx+1),b
+        ld      (iy+sp_cursory),a
+        pop     iy
         pop     bc
         next
         

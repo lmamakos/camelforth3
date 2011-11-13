@@ -7,8 +7,8 @@
 
 
 define  SPRINTER_WINDOWS
+define  SPRINTER_GRAPHICS
 define  SPRINTER_DIRS
-
 
 ; ======================================================================
 ; DO NOT MODIFY BEYOND HERE
@@ -21,6 +21,9 @@ if BUILD_PRJFILE
 
 if SPRINTER_WINDOWS
         defm    "windows.spr"&$0d&$0a
+endif
+if SPRINTER_GRAPHICS
+        defm    "graphics.spr"&$0d&$0a
 endif
 if SPRINTER_DIRS
         defm    "dirs.spr"&$0d&$0a

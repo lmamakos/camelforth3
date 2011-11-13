@@ -12,7 +12,7 @@
 ; ======================================================================
 
         defc    cforigin=$c100-22               ; ORG address
-        defc    cfissue=$01                     ; CamelForth issue (BCD, $00-$99)
+        defc    cfissue=$02                     ; CamelForth issue (BCD, $00-$99)
         ; NB: The single-digit CamelForth version number, cfver, is defined
         ;     in generic/parser.low - the full displayed version number will
         ;     be:  cfver.cfissue
@@ -82,7 +82,7 @@ defvars userend {
         usr_fline       ds.b    128             ; file line input, 128 bytes
         usr_stringscr   ds.b    128             ; string scratch, 128 bytes
         usr_cmdline     ds.b    256             ; Sprinter-specific command tail, 256 bytes
-        usr_windows     ds.b    8*8             ; Sprinter-specific window defs, 64 bytes
+        usr_windows     ds.b    8*16            ; Sprinter-specific window defs, 128 bytes
         binary_start    ds.b    1               ; dummy, gives start of executable
 }
 
@@ -94,7 +94,13 @@ defc    usr_rstacktop   =       usr_tib
 ; ======================================================================
 
         include "dss.def"
-
+        include "sprinter.def"
+if SPRINTER_WINDOWS
+        include "windows.def"
+endif
+if SPRINTER_GRAPHICS
+        include "graphics.def"
+endif
 
 ; ======================================================================
 ; The system-dependent initialisation code follows. This may include an
@@ -142,6 +148,9 @@ defc    usr_rstacktop   =       usr_tib
         defc    data_vidmode = $bff0
         defc    data_memhandle = $bff2
         defc    data_exehandle = $bff3
+        defc    data_graphpage = $bff4
+        defc    data_seg0page = $bff5
+
 
 ; ======================================================================
 ; Sprinter startup code
@@ -156,13 +165,27 @@ defc    usr_rstacktop   =       usr_tib
         ld      bc,256
         ldir            ; copy command-line tail 
 
-; Allocate memory banks for segments 1 & 3
+; Allocate memory banks for segments 1 & 3, and 0 if graphics subsystem in use
 
+if SPRINTER_GRAPHICS
+        ld      b,3             ; need 3x16K banks
+else
         ld      b,2             ; need 2x16K banks
+endif ; SPRINTER_GRAPHICS
         ld      c,DSS_GETMEM
         rst     DSS
         jp      c,nomem         ; no good if couldn't get it
         push    af              ; save block handle
+if SPRINTER_GRAPHICS
+        ld      b,2
+        ld      c,DSS_SETWIN1
+        rst     DSS             ; page in third bank to segment 1
+        jp      c,pageerror
+        in      a,(seg1)        ; find out physical page number
+        ld      (data_graphpage),a      ; and save for later use
+        pop     af
+        push    af
+endif ; SPRINTER_GRAPHICS
         ld      b,0
         ld      c,DSS_SETWIN1
         rst     DSS             ; page in first bank to segment 1
@@ -187,6 +210,25 @@ defc    usr_rstacktop   =       usr_tib
 ; Load the remainder of the EXE image
 
 .loadimage
+if SPRINTER_GRAPHICS
+        ld      de,(grphimagesize)
+        ld      a,d
+        or      e
+        jr      z,load2ndimage  ; don't load a null graphics subsystem
+        in      a,(seg1)
+        push    af              ; save seg1 binding
+        ld      a,(data_graphpage)
+        out     (seg1),a
+        ld      hl,$4000
+        ld      a,(data_exehandle)
+        ld      c,DSS_READ
+        rst     DSS             ; read the graphics subsystem image
+        ld      hl,dosubend
+        ld      ($4000+grph_exitsubsys+1),hl    ; patch in return address
+        pop     af
+        out     (seg1),a        ; rebind standard segment 1 page
+endif ; SPRINTER_GRAPHICS
+.load2ndimage
         ld      de,(exeimagesize)
         ld      a,d
         or      e
@@ -201,7 +243,7 @@ defc    usr_rstacktop   =       usr_tib
         ld      c,DSS_CLOSE
         rst     DSS             ; close the EXE file
         pop     af
-        jr      c,badmode       ; exit if loading error
+        jp      c,badmode       ; exit if loading error
 
 ; Determine the screen details
 
@@ -220,14 +262,19 @@ defc    usr_rstacktop   =       usr_tib
         jr      nz,badmode
 .gotmode
 if SPRINTER_WINDOWS
-        ld      (usr_windows+sp_limitx),hl      ; save limits in window 0
+        ld      iy,usr_windows
+        ld      (iy+sp_limitx),l
+        ld      (iy+sp_limitx+1),0
+        ld      (iy+sp_limity),h        ; save limits in window 0
 else
         ld      (sp_size),hl    ; save size
 endif
         ld      c,DSS_CURSOR
         rst     DSS             ; get cursor position to DE
 if SPRINTER_WINDOWS
-        ld      (usr_windows+sp_cursorx),de     ; save cursor pos in window 0
+        ld      (iy+sp_cursorx),e
+        ld      (iy+sp_cursorx+1),0
+        ld      (iy+sp_cursory),d       ; save cursor pos in window 0
 else
         ld      (sp_cursor),de  ; save cursor position
 endif
@@ -235,24 +282,44 @@ endif
         rst     DSS             ; read test character for attribute
         ld      a,b
 if SPRINTER_WINDOWS
-        ld      (usr_windows+sp_attr),a         ; save attribute in window 0
-        ld      hl,0
-        ld      (usr_windows+sp_originx),hl     ; set 0,0 origin for window 0
+        ld      (iy+sp_attr),a  ; save attribute in window 0
+        xor     a
+        ld      (iy+sp_originx),a
+        ld      (iy+sp_originx+1),a
+        ld      (iy+sp_originy),a       ; set 0,0 origin for window 0
+        ld      (iy+sp_mode),a  ; set text mode for window 0
+        ld      (iy+sp_number),a        ; set window number for window 0
+if SPRINTER_GRAPHICS
+        ld      (iy+sp_font),MAXFONT    ; set font 0 (done as MAXFONT-font#)
+        ld      hl,vidram_fonts+64*MAXFONT
+        ld      (iy+sp_fontaddr),l      ; set address for font 0
+        ld      (iy+sp_fontaddr+1),h
+endif ; SPRINTER_GRAPHICS
 else
         ld      (sp_attr),a     ; save attribute value
-endif
+endif ; SPRINTER_WINDOWS
 
 if SPRINTER_WINDOWS
 ; Duplicate window 0 to the other windows, except the cursor position which is
-; set to the top left
+; set to the top left, and the window number (of course)
+        ld      a,1             ; first window to copy to is 1
         ld      hl,usr_windows
-        ld      de,usr_windows+8
-        ld      bc,8
-        ldir                    ; copy window 0 to window 1
-        ld      bc,(usr_windows+8+sp_originx)
-        ld      (usr_windows+8+sp_cursorx),bc   ; reset window 1 cursor
-        ld      bc,6*8
-        ldir                    ; copy window 1 to windows 2..7
+        ld      de,usr_windows+16
+.copywindows
+        ld      bc,16
+        ldir                    ; copy previous window at HL to current at DE
+        push    hl
+        ld      (hl),a          ; update window number
+        inc     hl
+        ld      (hl),c          ; zero cursor position
+        inc     hl
+        ld      (hl),c
+        inc     hl
+        ld      (hl),c
+        pop     hl
+        inc     a
+        cp      9
+        jr      c,copywindows   ; keep going until generated window 8
 endif
 
 ; Now the standard startup code

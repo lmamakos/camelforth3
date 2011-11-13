@@ -9,6 +9,9 @@
         push    ix
         push    de
         ld      a,c
+if SPRINTER_GRAPHICS
+        ld      (usr_screenmode),a              ; save for testing graphics mode
+endif ; SPRINTER_GRAPHICS
         ld      c,DSS_SETVMOD
         rst     DSS
         pop     de
@@ -49,15 +52,19 @@
     head WINDOW,6,"WINDOW",docode,0,0
         ld      a,c
         and     7
+        push    af              ; save id
+        add     a,a
         add     a,a
         add     a,a
         add     a,a
         ld      c,a
-        ld      b,0             ; BC=8*id
+        ld      b,0             ; BC=16*id
         ld      hl,usr_windows
         add     hl,bc
         ld      (iy+usr_activewin),l
         ld      (iy+usr_activewin+1),h
+        pop     af
+        ld      (hl),a          ; store id in window def
         pop     bc
         next
 
@@ -65,74 +72,105 @@
     head WINDOWQ,7,"WINDOW?",docode,0,0
         push    bc
         push    iy
+        exx
         ld      l,(iy+usr_activewin)
         ld      h,(iy+usr_activewin+1)
         push    hl
         pop     iy
-        ld      a,(iy+sp_limitx)
-        inc     a
-        sub     (iy+sp_originx)
-        ld      c,a
-        ld      b,0             ; BC=w
-        ld      a,(iy+sp_limity)
-        inc     a
-        sub     (iy+sp_originy) ; A=h
-        pop     iy
-        push    bc
-        ld      c,a
-        push    bc
-        ld      bc,usr_windows
+        ld      c,(iy+sp_originx)
+        ld      b,(iy+sp_originx+1)
+        ld      l,(iy+sp_limitx)
+        ld      h,(iy+sp_limitx+1)
+        inc     hl
         and     a
-        sbc     hl,bc           ; HL=8*id
-        ld      a,l
-        srl     a
-        srl     a
-        srl     a
+        sbc     hl,bc
+        ex      de,hl           ; DE'=w
+        ld      c,(iy+sp_originy)
+        ld      b,0
+        ld      l,(iy+sp_limity)
+        ld      h,b
+        inc     hl
+        and     a
+        sbc     hl,bc           ; HL'=h
+        ld      a,(iy+sp_number)        ; A=id
+        pop     iy              ; restore IY
+        push    de              ; stack w & h
+        push    hl
+        exx
         ld      c,a
         ld      b,0             ; BC=id
         next
 
 ;Z ATTRIB       x --    sets attribute for current window
     head ATTRIB,6,"ATTRIB",docode,0,0
-        ld      a,c
+        push    bc
         ld      l,(iy+usr_activewin)
         ld      h,(iy+usr_activewin+1)
         ld      bc,sp_attr
         add     hl,bc
-        ld      (hl),a
         pop     bc
+        ld      (hl),c          ; set attribs in window definition
+        inc     hl
+        ld      (hl),b
+.attr3
+if SPRINTER_GRAPHICS
+        ld      a,(usr_screenmode)
+        and     $80
+        jr      z,attr2         ; no further action if text
+        call    dosubsys
+        jp      grph_gattrib    ; otherwise set graphic attrib in offscreen
+endif ; SPRINTER_GRAPHICS
+.attr2  pop     bc              ; get new TOS
         next
                 
-;Z OPENWINDOW   x y w h --   defines current window and clears it
-    head OPENWINDOW,10,"OPENWINDOW",docode,0,0
+;Z DEFWINDOW    x y w h --   defines current window without clearing it
+    head DEFWINDOW,9,"DEFWINDOW",docode,0,0
         ld      a,c
-        pop     bc              ; C=w
-        ld      b,a             ; B=h
+        exx
+        ld      d,a             ; D=h
+        pop     bc              ; BC=w
         pop     hl
-        ld      a,l
-        pop     hl              ; L=x
-        ld      h,a             ; H=y
-        push    iy
+        ld      e,l             ; E=y
+        pop     hl              ; HL=x
+        push    iy              ; save IY
         push    de
         ld      e,(iy+usr_activewin)
         ld      d,(iy+usr_activewin+1)
         push    de
-        pop     iy
+        pop     iy              ; IY=window address
         pop     de
         ld      (iy+sp_originx),l
-        ld      (iy+sp_originy),h
+        ld      (iy+sp_originx+1),h
+        ld      (iy+sp_originy),e
         ld      (iy+sp_cursorx),l
-        ld      (iy+sp_cursory),h
+        ld      (iy+sp_cursorx+1),h
+        ld      (iy+sp_cursory),e
         add     hl,bc
-        dec     h
-        dec     l
+        dec     hl
         ld      (iy+sp_limitx),l
-        ld      (iy+sp_limity),h
-        pop     iy
-        ld      a,12
-        call    sprinter_charout        ; clear the window
-        pop     bc
-        next
+        ld      (iy+sp_limitx+1),h
+        ld      a,d
+        add     a,e
+        dec     a
+        ld      (iy+sp_limity),a
+if SPRINTER_GRAPHICS
+        ld      (iy+sp_font),MAXFONT    ; set font 0 (done as MAXFONT-font#)
+        ld      hl,vidram_fonts+64*MAXFONT
+        ld      (iy+sp_fontaddr),l      ; set address for font 0
+        ld      (iy+sp_fontaddr+1),h
+        ld      a,(usr_screenmode)
+        and     $80
+        ld      (iy+sp_mode),a  ; save mode - just text/graphics bit 7
+endif ; SPRINTER_GRAPHICS
+        exx
+        ld      c,(iy+sp_attr)
+        ld      b,(iy+sp_attr+1)
+        pop     iy              ; restore IY
+        jr      attr3           ; set current attribs (for graphics)
+
+;Z OPENWINDOW    x y w h --   defines current window and clears it
+    head OPENWINDOW,10,"OPENWINDOW",docolon,0,0
+        defw    DEFWINDOW,PAGE,EXIT
 
 ;Z TITLEBAR     x --    display title bar "x" wide
 ;   ?DUP IF  FOR  196 EMIT  STEP  THEN ;
@@ -189,19 +227,6 @@
 ;  12 clear window
 ;  13 carriage return
 
-; The data required for each window
-
-defvars 0 {
-        sp_originx      ds.b    1       ; min col
-        sp_originy      ds.b    1       ; min line
-        sp_limitx       ds.b    1       ; max col
-        sp_limity       ds.b    1       ; max line
-        sp_cursorx      ds.b    1       ; col
-        sp_cursory      ds.b    1       ; line
-        sp_attr         ds.b    1       ; attribute byte to display
-        sp_dummy        ds.b    1       ; dummy, makes up to 8 bytes per window
-}
-
 .sprinter_charout
         push    iy
         push    ix
@@ -211,10 +236,25 @@ defvars 0 {
         ld      l,(iy+usr_activewin)
         ld      h,(iy+usr_activewin+1)
         push    hl
-        pop     iy
+        pop     iy                      ; IY=window address
+        ld      c,a                     ; save char
+if SPRINTER_GRAPHICS
+        bit     7,(iy+sp_mode)
+        jr      z,charout_textmode      ; move on if a text-mode window
+        di                              ; interrupts must be disabled throughout
+        in      a,(seg0)
+        ld      (data_seg0page),a       ; save segment 0 binding
+        ld      a,(data_graphpage)
+        out     (seg0),a                ; bind to graphics subsystem
+        call    grph_charout            ; output the graphics character
+        ld      a,(data_seg0page)
+        out     (seg0),a                ; rebind segment 0
+        ei
+        jr      endcharout
+endif ; SPRINTER_GRAPHICS
+.charout_textmode
         ld      d,(iy+sp_cursory)
         ld      e,(iy+sp_cursorx)
-        ld      c,a             ; save char
         call    validate_pos    ; DE=validated position
         ld      a,c             ; A=char
         cp      out_char_left
@@ -339,6 +379,8 @@ defvars 0 {
         ld      h,(iy+usr_activewin+1)
         push    hl
         pop     iy
+        bit     7,(iy+sp_mode)
+        jr      nz,nocursor             ; graphics mode cursor not yet implemented
         ld      d,(iy+sp_cursory)
         ld      e,(iy+sp_cursorx)
         call    validate_pos
@@ -372,6 +414,7 @@ defvars 0 {
                                 ; not bothering to save IY as we're finished now
         ld      c,DSS_WRCHAR
         rst     DSS             ; rewrite character
+.nocursor
         pop     bc
         pop     de
         pop     hl

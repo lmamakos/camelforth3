@@ -1,0 +1,50 @@
+; ======================================================================
+; Sprinter CamelForth - Graphics subsystem definitions
+; ======================================================================
+
+
+; The jumpblock
+
+defvars 0
+{
+        grph_exitsubsys ds.p    1
+        grph_gfill      ds.p    1
+        grph_gblt       ds.p    1
+        grph_gput       ds.p    1
+        grph_gget       ds.p    1
+        grph_gflood     ds.p    1
+        grph_setfont    ds.p    1
+        grph_setpattern ds.p    1
+        grph_gpixel     ds.p    1
+        grph_gpixelq    ds.p    1
+        grph_gline      ds.p    1
+        grph_gattrib    ds.p    1
+        grph_charout    ds.p    1
+        grph_font       ds.p    1
+        grph_setpal     ds.p    1
+        grph_getpal     ds.p    1
+        grph_gmove      ds.p    1
+        grph_gposq      ds.p    1
+        grph_width      ds.p    1
+}
+
+
+; Offscreen data
+; This uses up the "free" area (lines 640-703) and screen 1 (lines 320-639)
+; Screen 1 is used only by fonts, which are allocated from right to left, so much
+; of the screen normally remains available for offscreen bitmaps
+; Currently there are 10 free lines in the "free" area
+
+        defc    MAXFONT = 4                     ; 5 fonts
+
+defvars 320 + $4000
+{
+        vidram_fonts    ds.b    64*(MAXFONT+1)  ; 5 fonts (font 0 will be placed rightmost)
+        vidram_pattern0 ds.b    8*4             ; 4 patterns
+        vidram_bgbuffer ds.b    2*8             ; background and foreground buffers per window
+        vidram_fontwidths  ds.b MAXFONT+1       ; glyph widths for 5 fonts
+        vidram_fillbuf  ds.b    1               ; solid fill buffer
+}
+
+
+        defc    vidram_palettes = 992 + $4000   ; palette data
