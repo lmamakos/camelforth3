@@ -5,38 +5,6 @@
 ; Widely extended and optimised, with Z88-specific words added,
 ; by Garry Lancaster 1999-2001. Converted to Z80asm assembler 2001.
 
-; Since Z80Asm doesn't support macros at the time of writing, macro
-; conversion is done in a pre-assembly process using an ANS Forth
-; program, EXPMACROS.FTH.
-; To assemble the binary, load the macro source file into an ANS Forth
-; (GForth or Z88 CamelForth, for example) and type:
-;   S" z88camel.asm" expmacros camel.prj
-; The output file may then be assembled with Z80Asm:
-;   z80asm -b z88camel.asm
-; With GForth on a Unix system, you can simply execute cfmake to do all
-; this for you. Similarly, cfmake.bat on DOS/Windoze systems with GForth.
-
-; The EXPMACROS.FS file contains the following macros, and can easily
-; be extended or altered:
-
-; Forth header macros:
-;  head label,namelength,name,action,immed,fast
-;  nohead label,action
-;  envhead namelength,name,size
-;    label  = assembler name for this word
-;    length = length of name field
-;    name   = Forth's name for this word in defm format (must not include comma)
-;    action = code routine for this word (eg docolon,docode,docon,docreate...)
-;    immed  = 0 for normal words, <>0 for immediate words
-;    fast   = length of "fast" code to copy (or 0)
-;    size   = size (in CELLS) of environment variable data
-
-; Other macros:
-;  next		: compiles jp next_code
-;  nexthl	; compiles jp nexthl_code (if IP already in HL)
-;  innext	; compiles inline code for NEXT
-;  endforth	; sets end of dictionary and environment variables
-
 ; Direct-Threaded Forth model for Zilog Z80
 ; 16 bit cell, 8 bit char, 8 bit (byte) adrs unit
 ;    Z80 BC = Forth TOS (top Param Stack item)
