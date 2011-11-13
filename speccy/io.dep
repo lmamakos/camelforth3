@@ -61,11 +61,37 @@
 .ekeys_wait
         bit     5,(iy+FLAGS-ERR_NR)
         jr      z,ekeys_wait    ; wait for a code
-        ld      c,(iy+LAST_K-ERR_NR)    ; get the key
-        res     5,(iy+FLAGS-ERR_NR)     ; flag we've taken it
-        ld      b,0             ; always a key, never an "event"
+        call    translatekey
         pop     iy
         next
+
+; On the Spectrum, translate some tokens to the extended mode
+; symbols on the same keys.
+
+.translatekey
+        ld      c,(iy+LAST_K-ERR_NR)    ; get the key
+        ld      b,0                     ; always a key, never an "event"
+        res     5,(iy+FLAGS-ERR_NR)     ; flag we've taken it
+        ld	iy,trans_in
+.transloop
+        ld      a,(iy+0)
+        cp      c
+        jr      z,transmatch
+        ret     nc
+        inc     iy
+        jr      transloop
+.transmatch
+        ld      c,(iy+trans_out-trans_in)
+        ret
+
+; Input codes:
+; AT, NOT, OR, AND, THEN, TO, STEP, STOP ((c)-sign moved to I-key)
+.trans_in
+        defb    $ac,$c3,$c5,$c6,$cb,$cc,$cd,$e2,$ff
+; Output codes:
+; |, ], [, }, {, \, ~, (c)
+.trans_out
+        defb    $7f,$7c,$5d,$5b,$7d,$7b,$5c,$7e
 
 
 if WORDSET_MULTI
@@ -85,9 +111,7 @@ if WORDSET_MULTI
         ld      de,EKEYM
         next                    ; restart word if no key yet
 .ekeym_gotcode
-        ld      c,(iy+LAST_K-ERR_NR)    ; get the key
-        res     5,(iy+FLAGS-ERR_NR)     ; flag we've taken it
-        ld      b,0             ; always a key, never an "event"
+        call    translatekey
         pop     iy
         jp      EXIT            ; exit the colon definition
 
