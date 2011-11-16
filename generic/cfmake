@@ -1,2 +1,0 @@
-./cfpreprocess
-z80asm -b -l -ns -nm camel
