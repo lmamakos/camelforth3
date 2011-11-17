@@ -1,3 +1,5 @@
+Note - this is an old file and not completely up to date.
+
 List of changes made to Camel80 v1.2 by Garry Lancaster, Feb 1999-July 2001
 ===========================================================================
 
