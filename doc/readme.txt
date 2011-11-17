@@ -9,6 +9,8 @@ Welcome to the CamelForth project for Z80-based targets including:
 This version of CamelForth is fully compliant with the ANS Forth Standard,
 and includes many of the optional wordsets.
 
+This software is distributed under the GNU General Public License, version 3.
+
 
 === Building ===
 To build CamelForth, you need the following tools:
