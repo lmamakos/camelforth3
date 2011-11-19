@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C HERE    -- addr      returns dictionary ptr
+;C HERE             -- addr                     Returns dictionary pointer
 ;   DP @ ;
     head HERE,4,"HERE",docode,0,heren-heref
 .heref  push bc
@@ -35,7 +35,7 @@
 .heren
         next
 
-;C ALLOT   n --         allocate n bytes in dict
+;C ALLOT            n --                        Allocate n bytes in dictionary
 ;   DP +! ;
     head ALLOT,5,"ALLOT",docode,0,allotn-allotf
 .allotf ld hl,(usr_curds)
@@ -57,13 +57,13 @@
 ; Note: , and C, are only valid for combined
 ; Code and Data spaces.
 
-;Z ,DEST   dest --        append a branch address
+;- ,DEST            dest --                     Append a branch address
 ; This appends the given destination address to
 ; the branch instruction.  On the Z80 this is ','
 ; ...other CPUs may use relative addressing.
 ; Not defined for Z80 - just equates to COMMA (in camelhi.s)
 
-;C ,    x --           append cell to dict
+;C ,                x --                        Append cell to dictionary
 ;   HERE ! 1 CELLS ALLOT ;
     head COMMA,1,$2c,docode,0,comman-commaf
 .COMMADEST
@@ -86,7 +86,7 @@
 .comman
         next
 
-;C C,   char --        append char to dict
+;C C,               char --                     Append char to dictionary
 ;   HERE C! 1 CHARS ALLOT ;
     head CCOMMA,2,"C"&$2c,docode,0,ccommn-ccommf
 .ccommf ld hl,(usr_curds)
@@ -106,7 +106,7 @@
 .ccommn
         next
 
-;C [        --      enter interpretive state
+;C [                --                          Enter interpretive state
 ;   0 STATE C! ; IMMEDIATE
     head LEFTBRACKET,1,"[",docode,1,leftbn-leftbf
 .leftbf xor a
@@ -114,7 +114,7 @@
 .leftbn
         next
 
-;C ]        --      enter compiling state
+;C ]                --                          Enter compiling state
 ;   1 STATE C! ;
     head RIGHTBRACKET,1,"]",docode,0,rigtbn-rigtbf
 .rigtbf ld a,1
@@ -122,21 +122,21 @@
 .rigtbn
         next
 
-;Z HIDE     --      "hide" latest definition
+;- HIDE             --                          "Hide" latest definition
 ;   LATEST @ DUP C@ 80 OR SWAP C! ;
     nohead HIDE,docode
       ld hl,(usr_latest)
       set 7,(hl)
       next
 
-;Z REVEAL   --      "reveal" latest definition
+;- REVEAL           --                          "Reveal" latest definition
 ;   LATEST @ DUP C@ 7F AND SWAP C! ;
     nohead REVEAL,docode
       ld hl,(usr_latest)
       res 7,(hl)
       next
 
-;Z LIT      -- x    fetch inline literal to stack
+;Z LIT              -- x                        Fetch inline literal to stack
 ; This is the primtive compiled by LITERAL.
     nohead LIT,docode
         push bc        ; push old TOS
@@ -148,7 +148,7 @@
         inc de
         innext          ; inline NEXT for speed
 
-;C >BODY    xt -- a-addr      adrs of param field
+;C >BODY            xt -- a-addr                Address of parameter field
 ;   3 + @ ;                     Z80 (3 byte CALL)
     head TOBODY,5,">BODY",docode,0,tobodn-tobodf
 .tobodf ld hl,3
@@ -160,7 +160,7 @@
         next
 
 
-;Z ,BRANCH   xt --    append a branch instruction
+;- ,BRANCH          xt --                       Append a branch instruction
 ; xt is the branch operator to use, e.g. qbranch
 ; or (loop).  It does NOT append the destination
 ; address.  On the Z80 this is equivalent to ,XT.
@@ -172,7 +172,7 @@
 ; For Z88 CamelForth, in standard compile mode we just compile the xt,
 ; but in "fast" mode we copy the required code or cause an exception.
 
-;X COMPILE,  xt --         append execution token
+;X COMPILE,         xt --                       Append execution token
 ;   usr_fastcomp C@
 ;   IF  DUP CFA>FCA C@ 127 AND
 ;       ?DUP 0= IF  DUP C@ CD =
@@ -260,7 +260,7 @@ else ; WORDSET_FASTCODE
         jp COMMA
 endif ; WORDSET_FASTCODE
 
-;Z !CF    adrs cfa --   set code action of a word
+;- !CF              adrs cfa --                 Set code action of a word
 ;   0CD OVER C!         store 'CALL adrs' instr
 ;   1+ ! ;              Z80 VERSION
 ; Depending on the implementation this could
@@ -277,7 +277,7 @@ endif ; WORDSET_FASTCODE
         pop bc
         next
 
-;C IMMEDIATE    --              make last definition immediate
+;C IMMEDIATE        --                          Make last definition immediate
     head IMMEDIATE,9,"IMMEDIATE",docode,0,0
         ld hl,(usr_latest)
         ld a,(hl)
@@ -290,15 +290,14 @@ endif ; WORDSET_FASTCODE
         set 7,(hl)
         next
 
-;C EXECUTE   i*x xt -- j*x   execute Forth word
-;C                           at 'xt'
+;C EXECUTE          i*x xt -- j*x               Execute Forth word
     head EXECUTE,7,"EXECUTE",docode,0,0
         ld h,b          ; address of word -> HL
         ld l,c
         pop bc          ; get new TOS
         jp (hl)         ; go do Forth word
 
-;C CELL+    a-addr1 -- a-addr2      add cell size
+;C CELL+            a-addr1 -- a-addr2          Add cell size
 ;   2 + ;
     head CELLPLUS,5,"CELL+",docode,0,celpln-celplf
 .celplf inc bc
@@ -306,14 +305,14 @@ endif ; WORDSET_FASTCODE
 .celpln
         next
 
-;C CELLS    n1 -- n2            cells->adrs units
+;C CELLS            n1 -- n2                    Cells->address units
     head CELLS,5,"CELLS",docode,0,cellsn-cellsf
 .cellsf sla c
         rl b
 .cellsn
         next
 
-;C CHAR+    c-addr1 -- c-addr2   add char size
+;C CHAR+            c-addr1 -- c-addr2          Add char size
     head CHARPLUS,5,"CHAR+",docode,0,chplsn-chplsf
 .chplsf inc bc
 .chplsn

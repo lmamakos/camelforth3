@@ -24,34 +24,34 @@
 ; ======================================================================
 
 
-;C S>D    n -- d          single -> double prec.
+;C S>D              n -- d                      Single -> double prec.
 ;   DUP 0< ;
     head STOD,3,"S>D",docolon,0,0
         defw DUP,ZEROLESS,EXIT
 
-;C ABS     n1 -- +n2     absolute value
+;C ABS              n1 -- +n2                   Absolute value
 ;   DUP ?NEGATE ;
     head ABS,3,"ABS",docolon,0,0
         defw DUP,QNEGATE,EXIT
 
-;X DNEGATE   d1 -- d2     negate double precision
+;X DNEGATE          d1 -- d2                    Negate, double precision
 ;   SWAP INVERT SWAP INVERT 1 M+ ;
     head DNEGATE,7,"DNEGATE",docolon,0,0
         defw SWOP,INVERT,SWOP,INVERT,ONE,MPLUS
         defw EXIT
 
-;Z ?DNEGATE  d1 n -- d2   negate d1 if n negative
+;Z ?DNEGATE         d1 n -- d2                  Negate d1 if n negative
 ;   0< IF DNEGATE THEN ;       ...a common factor
     nohead QDNEGATE,docolon
         defw ZEROLESS,QBRANCH,DNEG1,DNEGATE
 .DNEG1  defw EXIT
 
-;X DABS     d1 -- +d2    absolute value dbl.prec.
+;X DABS             d1 -- +d2                   Absolute value dbl.prec.
 ;   DUP ?DNEGATE ;
     head DABS,4,"DABS",docolon,0,0
         defw DUP,QDNEGATE,EXIT
 
-;C M*     n1 n2 -- d    signed 16*16->32 multiply
+;C M*               n1 n2 -- d                  Signed 16*16->32 multiply
 ;   2DUP XOR >R        carries sign of the result
 ;   SWAP ABS SWAP ABS UM*
 ;   R> ?DNEGATE ;
@@ -60,7 +60,7 @@
         defw SWOP,ABS,SWOP,ABS,UMSTAR
         defw RFROM,QDNEGATE,EXIT
 
-;C SM/REM   d1 n1 -- n2 n3   symmetric signed div
+;C SM/REM           d1 n1 -- n2 n3              Symmetric signed division
 ;   2DUP XOR >R              sign of quotient
 ;   OVER >R                  sign of remainder
 ;   ABS >R DABS R> UM/MOD
@@ -73,7 +73,7 @@
         defw SWOP,RFROM,QNEGATE,SWOP,RFROM,QNEGATE
         defw EXIT
 
-;C FM/MOD   d1 n1 -- n2 n3   floored signed div'n
+;C FM/MOD           d1 n1 -- n2 n3              Floored signed division
 ;   DUP >R              save divisor
 ;   SM/REM
 ;   OVER 0<> OVER 0< AND
@@ -90,72 +90,72 @@
 .FMMOD1 defw RFROM,DROP
 .FMMOD2 defw EXIT
 
-;C *      n1 n2 -- n3       signed multiply
+;C *                n1 n2 -- n3                 Signed multiply
 ;   M* DROP ;
     head STAR,1,"*",docolon,0,0
         defw MSTAR,DROP,EXIT
 
-;C /MOD   n1 n2 -- n3 n4    signed divide/rem'dr
+;C /MOD             n1 n2 -- n3 n4              Signed divide/remainder
 ;   >R S>D R> FM/MOD ;
     head SLASHMOD,4,"/MOD",docolon,0,0
         defw TOR,STOD,RFROM,FMSLASHMOD,EXIT
 
-;C /      n1 n2 -- n3       signed divide
+;C /                n1 n2 -- n3                 Signed divide
 ;   /MOD nip ;
     head SLASH,1,"/",docolon,0,0
         defw SLASHMOD,NIP,EXIT
 
-;C MOD    n1 n2 -- n3       signed remainder
+;C MOD              n1 n2 -- n3                 Signed remainder
 ;   /MOD DROP ;
     head MOD,3,"MOD",docolon,0,0
         defw SLASHMOD,DROP,EXIT
 
-;C */MOD  n1 n2 n3 -- n4 n5    n1*n2/n3, rem&quot
+;C */MOD            n1 n2 n3 -- n4 n5           Signed scaled divide: n1*n2/n3, remainder & quotient
 ;   >R M* R> FM/MOD ;
     head SSMOD,5,"*/MOD",docolon,0,0
         defw TOR,MSTAR,RFROM,FMSLASHMOD,EXIT
 
-;C */     n1 n2 n3 -- n4        n1*n2/n3
+;C */               n1 n2 n3 -- n4              Signed scaled divide: n1*n2/n3
 ;   */MOD nip ;
     head STARSLASH,2,"*/",docolon,0,0
         defw SSMOD,NIP,EXIT
 
-;C MAX    n1 n2 -- n3       signed maximum
+;C MAX              n1 n2 -- n3                 Signed maximum
 ;   2DUP < IF SWAP THEN DROP ;
     head MAX,3,"MAX",docolon,0,0
         defw TWODUP,LESS,QBRANCH,MAX1,SWOP
 .MAX1   defw DROP,EXIT
 
-;C MIN    n1 n2 -- n3       signed minimum
+;C MIN              n1 n2 -- n3                 Signed minimum
 ;   2DUP > IF SWAP THEN DROP ;
     head MIN,3,"MIN",docolon,0,0
         defw TWODUP,GREATER,QBRANCH,MIN1,SWOP
 .MIN1   defw DROP,EXIT
 
-;Z UMIN     u1 u2 -- u      unsigned minimum
+;Z UMIN             u1 u2 -- u                  Unsigned minimum
 ;   2DUP U> IF SWAP THEN DROP ;
     head UMIN,4,"UMIN",docolon,0,0
         defw TWODUP,UGREATER,QBRANCH,UMIN1,SWOP
 .UMIN1  defw DROP,EXIT
 
-;Z UMAX    u1 u2 -- u       unsigned maximum
+;Z UMAX             u1 u2 -- u                  Unsigned maximum
 ;   2DUP U< IF SWAP THEN DROP ;
     head UMAX,4,"UMAX",docolon,0,0
         defw TWODUP,ULESS,QBRANCH,UMAX1,SWOP
 .UMAX1  defw DROP,EXIT
 
-;X WITHIN   n1|u1 n2|u2 n3|u3 -- f   n2<=n1<n3?
+;X WITHIN           n1|u1 n2|u2 n3|u3 -- f      Check bounds: n2<=n1<n3?
 ;  OVER - >R - R> U< ;          per ANS document
     head WITHIN,6,"WITHIN",docolon,0,0
         defw OVER,MINUS,TOR,MINUS,RFROM,ULESS,EXIT
 
-;Z UD/MOD   ud1 u2 -- u3 ud4   32/16->32 divide
+;Z UD/MOD           ud1 u2 -- u3 ud4            32/16->32 divide
 ;   >R 0 R@ UM/MOD  ROT ROT R> UM/MOD ROT ;
     head UDSLASHMOD,6,"UD/MOD",docolon,0,0
         defw TOR,ZERO,RFETCH,UMSLASHMOD,ROT,ROT
         defw RFROM,UMSLASHMOD,ROT,EXIT
 
-;Z UD*      ud1 d2 -- ud3      32*16->32 multiply
+;Z UD*              ud1 d2 -- ud3               32*16->32 multiply
 ;   DUP >R UM* DROP  SWAP R> UM* ROT + ;
     head UDSTAR,3,"UD*",docolon,0,0
         defw DUP,TOR,UMSTAR,DROP

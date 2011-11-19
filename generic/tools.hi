@@ -33,7 +33,7 @@ if WORDSET_TOOLS
 ; this wordset is included.
 
 
-;X .S      --           print stack contents
+;X .S               --                          Print stack contents
 ;   SP@ S0 - IF
 ;       SP@ S0 2 - DO I @ U. -2 +LOOP
 ;   THEN ;
@@ -44,13 +44,13 @@ if WORDSET_TOOLS
 .DOTS2  defw EXIT
 
 
-;X ?    a-addr --       print cell contents
+;X ?                a-addr --                   Print cell contents
 ;   @ . ;
     head QUESTION,1,"?",docolon,0,0
         defw FETCH,DOT,EXIT
 
 
-;X CODE         "<spaces>name" --       Create code definition
+;X CODE             "<spaces>name" --           Create code definition
 ;   NSDS CREATE -5 ALLOT ;
     head CODE,4,"CODE",docolon,0,0
 if WORDSET_REGIONS
@@ -59,7 +59,7 @@ endif ; WORDSET_REGIONS
         defw CREATE,LIT,-5,ALLOT,EXIT
 
 
-;Z NEXT         --              Finish code definition
+;Z NEXT             --                          Finish code definition
 ;   0C3 C, next_code , ;
     head NEXT,4,"NEXT",docolon,0,0
         defw LIT,$0C3,CCOMMA
@@ -73,7 +73,7 @@ endif ; WORDSET_REGIONS
 ; In general, use h l FWORDS, where l is the shortest length and h is the
 ; largest length+1.
 
-;Z FWORDS  u1 u2  --          list fast words between lengths u1 & u2 in dict.
+;Z FWORDS           u1 u2  --                   List fast words between lengths u1 & u2 in dict.
 ;   SWAP 2>R 0 SORDER @
 ;   IF  CR WINDOW? DROP *
 ;       SORDER CELL+ @
@@ -134,7 +134,7 @@ endif ; Z88_WINDOWS
         defw TYPE,EXIT
 
 
-;X WORDS        --            list words
+;X WORDS            --                          List words in dictionary
 ;    128 0 FWORDS ;
      head WORDS,5,"WORDS",docolon,0,0
          defw LIT,128,ZERO,FWORDS,EXIT

@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C CKEY  -- c    get keyboard character
+;C CKEY             -- c                        Get keyboard character
 ;   PENDING-CHAR @ 0< IF  BEGIN  EKEY EKEY>CHAR 0=  WHILE  (KEY)   REPEAT
 ;   EXIT  THEN  PENDING-CHAR @  -1 PENDING-CHAR ! ;
     head CKEY,4,"CKEY",docolon,0,0
@@ -35,106 +35,107 @@
 .KEY4   defw PENDINGCHAR,FETCH,MINUSONE,PENDINGCHAR,STORE,EXIT
 
 
-;C (ACC_MAIL)   maxlen curlen caddr pos -- maxlen curlen caddr pos  R: x y ret
+;C (ACC_MAIL)       defer: m l a p -- m l a p   Action to take on each iteration of ACCEPT
 ;   DEFER (ACC_MAIL)
     head BRACCMAIL,10,"(ACC_MAIL)",dodefer,0,0
         defw usr_braccmail
 
-;C (ACC_EVT)    maxlen curlen caddr pos evt--maxlen curlen caddr pos  R: x y ret
+;C (ACC_EVT)        defer: m l a p c -- m l a p Action to take on ACCEPT events
 ;   DEFER (ACC_EVT)
     head BRACCEVT,9,"(ACC_EVT)",dodefer,0,0
         defw usr_braccevt
 
-;Z (KEY)        --      KEY special keys action
+;Z (KEY)            defer: u --                 Action to take on KEY events
 ;   DEFER (KEY)
     head BRKEY,5,"(KEY)",dodefer,0,0
         defw usr_brkey
-;C EMIT         c --
+
+;C EMIT             defer: c --                 Emit character to terminal (deferred)
 ;   DEFER EMIT
     head EMIT,4,"EMIT",dodefer,0,0
         defw usr_emit
 
-;C KEY          -- c
+;C KEY              defer: -- c                 Get character from terminal (deferred)
 ;   DEFER KEY
     head KEY,3,"KEY",dodefer,0,0
         defw usr_key
 
-;X EKEY     -- u    get event code from standard input (deferred)
+;X EKEY             defer: -- u                 Get event code from terminal (deferred)
 ;   DEFER EKEY
     head EKEY,4,"EKEY",dodefer,0,0
         defw usr_ekey
 
-;C TYPE         c-addr u --
+;C TYPE             defer: c-addr u --          Type string to terminal (deferred)
 ;   DEFER TYPE
     head TYPE,4,"TYPE",dodefer,0,0
         defw usr_type
 
-;C BL      -- char            a space
+;C BL               -- char                     Space character
     head BL,2,"BL",docon,0,0
         defw $20
 
-;C SPACE   --               output a space
+;C SPACE            --                          Emit space to terminal
 ;   BL EMIT ;
     head SPACE,5,"SPACE",docolon,0,0
         defw BL,EMIT,EXIT
 
-;C SPACES   n --            output n spaces
+;C SPACES           n --                        Emit spaces to terminal
 ;   BEGIN DUP WHILE SPACE 1- REPEAT DROP ;
     head SPACES,6,"SPACES",docolon,0,0
 .SPCS1  defw DUP,QBRANCH,SPCS2
         defw SPACE,ONEMINUS,BRANCH,SPCS1
 .SPCS2  defw DROP,EXIT
 
-;C #     ud1 -- ud2     convert 1 digit of output
+;C #                ud1 -- ud2                  Convert 1 digit of output
 ;   BASE @ UD/MOD ROT >DIGIT HOLD ;
     head NUM,1,"#",docolon,0,0
         defw BASE,FETCH,UDSLASHMOD,ROT,TODIGIT
         defw HOLD,EXIT
 
-;C #S    ud1 -- ud2     convert remaining digits
+;C #S               ud1 -- ud2                  Convert remaining digits
 ;   BEGIN # 2DUP OR 0= UNTIL ;
     head NUMS,2,"#S",docolon,0,0
 .NUMS1  defw NUM,TWODUP,OR,ZEROEQUAL,QBRANCH,NUMS1
         defw EXIT
 
-;C SIGN  n --           add minus sign if n<0
+;C SIGN             n --                        Add minus sign if n<0
 ;   0< IF 2D HOLD THEN ;
     head SIGN,4,"SIGN",docolon,0,0
         defw ZEROLESS,QBRANCH,SIGN1,LIT,$2D,HOLD
 .SIGN1  defw EXIT
 
-;Z (U.) u -- c-addr n
+;- (U.)             u -- c-addr n
 ;   <# 0 #S #> ;
     nohead BRUDOT,docolon
         defw LESSNUM,ZERO,NUMS,NUMGREATER,EXIT
 
-;C U.    u --           display u unsigned
+;C U.               u --                        Display unsigned value
 ;   (U.) TYPE SPACE ;
     head UDOT,2,"U.",docolon,0,0
         defw BRUDOT,TYPE,SPACE,EXIT
 
-;Z (.)  n -- c-addr n
+;- (.)              n -- c-addr n
 ;   <# DUP ABS 0 #S ROT SIGN #> ;
     nohead BRDOT,docolon
         defw LESSNUM,DUP,ABS,ZERO,NUMS
         defw ROT,SIGN,NUMGREATER,EXIT
 
-;C .     n --           display n signed
+;C .                n --                        Display signed value
 ;   (.) TYPE SPACE ;
     head DOT,1,".",docolon,0,0
         defw BRDOT,TYPE,SPACE,EXIT
 
-;Z (.R) n1 c-addr n2 --
+;- (.R)             n1 c-addr n2 --
 ;   ROT OVER - 0 MAX SPACES TYPE ;
     nohead BRDOTR,docolon
         defw ROT,OVER,MINUS,ZERO,MAX,SPACES,TYPE,EXIT
 
-;X U.R  u n --
+;X U.R              u n --                      Display unsigned value right-aligned
 ;   SWAP (U.) (.R) ;
     head UDOTR,3,"U.R",docolon,0,0
         defw SWOP,BRUDOT,BRDOTR,EXIT
 
-;X .R   n1 n2 --
+;X .R               n1 n2 --                    Display signed value right-aligned
 ;   SWAP (.) (.R) ;
     head DOTR,2,".R",docolon,0,0
         defw SWOP,BRDOT,BRDOTR,EXIT

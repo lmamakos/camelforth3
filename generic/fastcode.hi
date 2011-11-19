@@ -26,7 +26,7 @@ if WORDSET_FASTCODE
 ; ======================================================================
 
 
-;Z FCODE        "<spaces>name" -- cfa           Create "fast" code definition
+;Z FCODE            "<spaces>name" -- cfa       Create "fast" code definition
 ;   CODE HERE ;
     head FCODE,5,"FCODE",docolon,0,0
 if WORDSET_TOOLS
@@ -39,7 +39,7 @@ endif ; WORDSET_REGIONS
 endif ; WORDSET_TOOLS
         defw HERE,EXIT
 
-;Z FNEXT        cfa --                          Finish "fast" code definition
+;Z FNEXT            cfa --                      Finish "fast" code definition
 ;   HERE OVER - SWAP 1 CHARS - C! NEXT ;
     head FNEXT,5,"FNEXT",docolon,0,0
         defw HERE,OVER,MINUS,SWOP,ONEMINUS,CSTORE
@@ -51,14 +51,14 @@ else ; WORDSET_TOOLS
 endif ; WORDSET_TOOLS
         defw EXIT
 
-;Z {            --                              Start inlining fast code
+;Z {                --                          Start inlining fast code
 ;    1 usr_fastcomp C!
 ;    HERE CELL+ , ; IMMEDIATE
     head LCURLY,1,"{",docolon,1,0
         defw ONE,LIT,usr_fastcomp,CSTORE
         defw HERE,CELLPLUS,COMMA,EXIT
 
-;Z }            --                              End inlining fast code
+;Z }                --                          End inlining fast code
 ;    0 usr_fastcomp C!
 ;    CD C, ['] (ENDFAST) , ; IMMEDIATE
     head RCURLY,1,"}",docolon,1,0

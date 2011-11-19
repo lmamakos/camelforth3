@@ -24,13 +24,13 @@
 ; ======================================================================
 
 
-;C SOURCE   -- adr n    current input buffer
+;C SOURCE           -- addr n                   Current input buffer
 ;   'SOURCE 2@ ;        length is at lower adrs
     head SOURCE,6,"SOURCE",docolon,0,0
         defw TICKSOURCE,TWOFETCH,EXIT
 
 
-;X SAVE-INPUT   -- x1...xn n
+;X SAVE-INPUT       -- x1...xn n                Get current input specification
 ;   >IN @  SOURCE                       ; always need >IN and SOURCE
 ;   BLK @ 0= IF                         ; ignore SOURCE-ID if BLK<>0
 ;   SOURCE-ID CASE
@@ -77,7 +77,7 @@ endif ; WORDSET_FILE
         defw EXIT
 
 
-;X RESTORE-INPUT        x1...xn n -- flag
+;X RESTORE-INPUT    x1...xn n -- flag           Set input specification
 ;   ?DUP 0= IF  TRUE EXIT  THEN         ; can't restore a null input
 ;   SWAP >R                             ; put BLK on return stack
 ;   R@ IF  DUP 5 =                      ; for block input, okay with 5 items
@@ -168,7 +168,7 @@ endif ; WORDSET_FILE
 .rstipB defw EXIT
 
 
-;C (    --                     skip input until )
+;C (                "ccc<)>" --                 Comment, until )
 ;   SOURCE-ID
 ;   IF  BEGIN  [CHAR] ) PARSE 2DROP
 ;              SOURCE NIP >IN @ =
@@ -196,7 +196,7 @@ endif ; WORDSET_FILE
 .paren4 defw EXIT
 
 
-;C S"       --         get in-line string
+;C S"               "ccc<quote>" -- c-addr u    Compile/parse inline string
 ;   STATE C@
 ;   IF  POSTPONE (S") (")
 ;   ELSE  [CHAR] " PARSE
@@ -221,7 +221,7 @@ if WORDSET_FILE
 endif ; WORDSET_FILE
 
 
-;X \            -- comments to end of line
+;X \                "ccc<eol>" --               Comments to end of line
 ;   BLK @
 ;   IF  >IN @ 64 / 1+ 16 MIN 64 *
 ;   ELSE  SOURCE NIP
@@ -238,7 +238,7 @@ endif ; WORDSET_BLOCK
 .bslsh2 defw TOIN,STORE,EXIT
 
 
-;Z NEST-INPUT   xt caddr u id blk --
+;- NEST-INPUT       xt caddr u id blk --
 ;   SAVE-INPUT DUP
 ;   BEGIN  ROT >R 1- ?DUP 0= UNTIL >R   ; save current input specification
 ;   BLK !  'SOURCE-ID !  'SOURCE 2!     ; set BLK, SOURCE-ID and SOURCE
@@ -266,13 +266,13 @@ endif ; WORDSET_BLOCK
 .ninpt1 defw THROW,EXIT
 
 
-;C EVALUATE  i*x c-addr u -- j*x  interprt string
+;C EVALUATE         i*x c-addr u -- j*x         Interpret string
 ;   ['] INTERPRET  ROT ROT -1 0  NEST-INPUT ;
     head EVALUATE,8,"EVALUATE",docolon,0,0
         defw LIT,INTERPRET,ROT,ROT,MINUSONE,ZERO
         defw NESTINPUT,EXIT
 
-;Z INTERPRETK           --      interpret from keyboard
+;- INTERPRETK       --                          Interpret from keyboard
 ;   CR 0 BLK !  0 'SOURCE-ID !
 ;   REFILL DROP                 \ always TRUE with keyboard source
 ;   INTERPRET ;
@@ -285,7 +285,7 @@ endif ; WORDSET_BLOCK
         defw REFILL,DROP,INTERPRET,EXIT
 
 
-;C QUIT     --    R: i*x --    outer interpreter
+;C QUIT             --  R: i*x --               Interpret from keyboard
 ;   R0 RP!  0 STATE ! 0 usr_fastcomp C!
 ;   BEGIN  ['] INTERPRETK CATCH ?DUP
 ;          IF  CASE  -1 OF  ENDOF
@@ -326,7 +326,7 @@ endif ; WORDSET_SEARCHORDER
         defw TYPE
 .QUIT7  defw BRANCH,QUIT1         ; eternal loop
 
-;Z CAMEL                --              Cold start for CamelForth
+;Z CAMEL            --                          Cold start action for CamelForth
 ;   CINIT ." Z88 CamelForth vX.YZ"
 ;   QUIT ;
     head CAMEL,5,"CAMEL",docolon,0,0
@@ -334,7 +334,7 @@ endif ; WORDSET_SEARCHORDER
         defw LIT,signon_msg,LIT,signon_msgend-signon_msg,TYPE
         defw QUIT,EXIT
 
-;C '    -- xt           find word in dictionary
+;C '                "<spaces>name" -- xt        Find word in dictionary
 ;   BL WORD FIND
 ;   0= IF  -13 THROW  THEN ;
     head TICK,1,"'",docolon,0,0
@@ -343,37 +343,37 @@ endif ; WORDSET_SEARCHORDER
 .tick2  defw EXIT
 
 
-;C CHAR   -- char           parse ASCII character
+;C CHAR             "<spaces>c" -- char         Parse ASCII character
 ;   BL WORD 1+ C@ ;
     head CHAR,4,"CHAR",docolon,0,0
         defw BL,WORD,ONEPLUS,CFETCH,EXIT
 
-;C [CHAR]   --          compile character literal
+;C [CHAR]           "<spaces>c" --              Compile character literal
 ;   CHAR  ,LIT ; IMMEDIATE
     head BRACCHAR,6,"[CHAR]",docolon,1,0
         defw CHAR,COMMALIT,EXIT
 
-;Z (S")     -- c-addr u   run-time code for S"
+;- (S")             -- c-addr u                 Run-time code for S"
 ;   R> COUNT 2DUP + ALIGNED >R  ;
     nohead XSQUOTE,docolon
         defw RFROM,COUNT,TWODUP,PLUS,TOR
         defw EXIT
 
-;Z (")          "ccc<quote>" --
+;- (")              "ccc<quote>" --             Run-time code for "
 ;   [CHAR] " PARSE
 ;   DUP C, HERE SWAP DUP ALLOT CMOVE ;
     nohead BRQUOTE,docolon
         defw LIT,$22,PARSE
         defw DUP,CCOMMA,HERE,SWOP,DUP,ALLOT,CMOVE,EXIT
 
-;C ."       --         compile string to print
+;C ."               "ccc<quote>" --             Compile string to print
 ;   POSTPONE S"  POSTPONE TYPE ; IMMEDIATE
     head DOTQUOTE,2,"."&$22,docolon,1,0
         defw SQUOTE
         defw LIT,TYPE,COMMAXT
         defw EXIT
 
-;X .(           --      display comments
+;X .(               "ccc<)>" --                 Display comments, to )
 ;   [CHAR] ) PARSE TYPE ; IMMEDIATE
     head DOTPAREN,2,".(",docolon,1,0
         defw LIT,$29,PARSE,TYPE,EXIT

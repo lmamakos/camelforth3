@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;Z ?NEGATE  n1 n2 -- n3  negate n1 if n2 negative
+;- ?NEGATE  n1 n2 -- n3  negate n1 if n2 negative
 ;   0< IF NEGATE THEN ;        ...a common factor
     nohead QNEGATE,docode
         bit 7,b
@@ -40,7 +40,7 @@
 .qnegn
         next
 
-;C +       n1/u1 n2/u2 -- n3/u3     add n1+n2
+;C +                n1 n2 -- n3                 Addition
     head PLUS,1,"+",docode,0,plusn-plusf
 .plusf  pop hl
         add hl,bc
@@ -49,7 +49,7 @@
 .plusn
         next
 
-;X M+       d n -- d         add single to double
+;X M+               d n -- d                    Add single to double
     head MPLUS,2,"M+",docode,0,mplusn-mplusf
 .mplusf ex de,hl
         pop de          ; hi cell
@@ -64,7 +64,7 @@
 .mplusn
         next
 
-;X D+   d1 d2 -- d1+d2          add double numbers
+;X D+               d1 d2 -- d1+d2              Add double numbers
     head DPLUS,2,"D+",docode,0,dplusn-dplusf
 .dplusf exx
         pop bc          ; BC'=d2lo
@@ -81,7 +81,7 @@
 .dplusn
         next
 
-;X D-   d1 d2 -- d1-d2          subtract double numbers
+;X D-               d1 d2 -- d1-d2              Subtract double numbers
     head DMINUS,2,"D-",docode,0,dminun-dminuf
 .dminuf exx
         pop bc          ; BC'=d2lo
@@ -99,7 +99,7 @@
 .dminun
         next
 
-;C -      n1/u1 n2/u2 -- n3/u3    subtract n1-n2
+;C -                n1 n2 -- n3                 Subtraction
     head MINUS,1,"-",docode,0,minusn-minusf
 .minusf pop hl
         or a
@@ -109,7 +109,7 @@
 .minusn
         next
 
-;C AND    x1 x2 -- x3            logical AND
+;C AND              x1 x2 -- x3                 Bitwise AND
     head AND,3,"AND",docode,0,andn-andf
 .andf   pop hl
         ld a,b
@@ -121,7 +121,7 @@
 .andn
         next
 
-;C OR     x1 x2 -- x3           logical OR
+;C OR               x1 x2 -- x3                 Bitwise OR
     head OR,2,"OR",docode,0,orn-orf
 .orf    pop hl
         ld a,b
@@ -133,7 +133,7 @@
 .orn
         next
 
-;C XOR    x1 x2 -- x3            logical XOR
+;C XOR              x1 x2 -- x3                 Bitwise XOR
     head XOR,3,"XOR",docode,0,xorn-xorf
 .xorf   pop hl
         ld a,b
@@ -145,7 +145,7 @@
 .xorn
         next
 
-;C INVERT   x1 -- x2            bitwise inversion
+;C INVERT           x1 -- x2                    Bitwise inversion
     head INVERT,6,"INVERT",docode,0,invn-invf
 .invf   ld a,b
         cpl
@@ -156,7 +156,7 @@
 .invn
         next
 
-;C NEGATE   x1 -- x2            two's complement
+;C NEGATE           x1 -- x2                    Two's complement
     head NEGATE,6,"NEGATE",docode,0,negtn-negtf
 .negtf  ld a,b
         cpl
@@ -168,7 +168,7 @@
 .negtn
         next
 
-;Z POLARITY     n -- 1 | 0 | -1         sign of n (1=+ve,-1=-ve,0=zero)
+;Z POLARITY         n -- 1 | 0 | -1             Sign of n (1=+ve,-1=-ve,0=zero)
     head POLARITY,8,"POLARITY",docode,0,polar1-polarf
 .polarf ld a,b
         or c
@@ -182,19 +182,19 @@
 .polar1
         next
 
-;C 1+      n1/u1 -- n2/u2       add 1 to TOS
+;C 1+               n1 -- n2                    Add 1
     head ONEPLUS,2,"1+",docode,0,onepln-oneplf
 .oneplf inc bc
 .onepln
         next
 
-;C 1-      n1/u1 -- n2/u2     subtract 1 from TOS
+;C 1-               n1 -- n2                    Subtract 1
     head ONEMINUS,2,"1-",docode,0,onemin-onemif
 .onemif dec bc
 .onemin
         next
 
-;Z ><      x1 -- x2         swap bytes (not ANSI)
+;Z ><               x1 -- x2                    Swap bytes within word
     head SWAPBYTES,2,"><",docode,0,swapbn-swapbf
 .swapbf ld a,b
         ld b,c
@@ -202,7 +202,7 @@
 .swapbn
         next
 
-;Z SPLIT        x -- n1 n2      split word into bytes (n1=low)
+;Z SPLIT            x -- n1 n2                  Split word into bytes (n1=low)
     head SPLIT,5,"SPLIT",docode,0,splitn-splitf
 .splitf ld l,c
         ld h,0
@@ -212,7 +212,7 @@
 .splitn
         next
 
-;Z JOIN         n1 n2 -- x      join bytes to form word (n1=low)
+;Z JOIN             n1 n2 -- x                  Join bytes to form word (n1=low)
     head JOIN,4,"JOIN",docode,0,joinn-joinf
 .joinf  pop hl
         ld b,c          ; high byte=TOS
@@ -220,7 +220,7 @@
 .joinn
         next
 
-;Z NSPLIT       x n -- x1 x2    split word to n high bits (x2), rest low (x1)
+;Z NSPLIT           x n -- x1 x2                Split word to n high bits (x2), rest low (x1)
     head NSPLIT,6,"NSPLIT",docode,0,0
         ld a,c          ; A=#bits to go in high part
         pop hl
@@ -271,7 +271,7 @@
         push hl         ; 2OS=low part
         next
 
-;Z NJOIN        x1 x2 n -- x            Join n high bits (x1) with low bits
+;Z NJOIN            x1 x2 n -- x                Join n high bits (x1) with low bits
     head NJOIN,5,"NJOIN",docode,0,0
         ld a,c          ; A=#bits contained in x2
         pop hl          ; HL=x2
@@ -310,21 +310,21 @@
         pop de          ; restore IP
         next
         
-;C 2*      x1 -- x2         arithmetic left shift
+;C 2*               x1 -- x2                    Arithmetic left shift
     head TWOSTAR,2,"2*",docode,0,tstarn-tstarf
 .tstarf sla c
         rl b
 .tstarn
         next
 
-;C 2/      x1 -- x2        arithmetic right shift
+;C 2/               x1 -- x2                    Arithmetic right shift
     head TWOSLASH,2,"2/",docode,0,tslasn-tslasf
 .tslasf sra b
         rr c
 .tslasn
         next
 
-;C LSHIFT  x1 u -- x2    logical L shift u places
+;C LSHIFT           x1 u -- x2                  Logical L shift u places
     head LSHIFT,6,"LSHIFT",docode,0,lshifn-lshiff
 .lshiff ld b,c        ; b = loop counter
         pop hl        ;   NB: hi 8 bits ignored!
@@ -337,7 +337,7 @@
 .lshifn
         next
 
-;C RSHIFT  x1 u -- x2    logical R shift u places
+;C RSHIFT           x1 u -- x2                  Logical R shift u places
     head RSHIFT,6,"RSHIFT",docode,0,rshifn-rshiff
 .rshiff ld b,c        ; b = loop counter
         pop hl        ;   NB: hi 8 bits ignored!
@@ -352,7 +352,7 @@
         next
 
 
-;C 0=     n/u -- flag    return true if TOS=0
+;C 0=               n/u -- flag                 Return true if TOS=0
     head ZEROEQUAL,2,"0=",docode,0,zeqln-zeqlf
 .zeqlf  ld a,b
         or c            ; result=0 if bc was 0
@@ -363,7 +363,7 @@
 .zeqln
         next
 
-;C 0<     n -- flag      true if TOS negative
+;C 0<               n -- flag                   Return true if TOS negative
     head ZEROLESS,2,"0<",docode,0,zlessn-zlessf
 .zlessf sla b           ; sign bit -> cy flag
         sbc a,a         ; propagate cy through A
@@ -372,7 +372,7 @@
 .zlessn
         next
 
-;X 0<>  n/u -- flag     return true if TOS<>0
+;X 0<>              n/u -- flag                 Return true if TOS<>0
     head ZERONOTEQUAL,3,"0<>",docode,0,zneqln-zneqlf
 .zneqlf ld a,b
         or c            ; A=0 if BC=0
@@ -384,7 +384,7 @@
 .zneqln
         next
 
-;X 0>   n -- flag       true if TOS positive
+;X 0>               n -- flag                   Return true if TOS positive
     head ZEROGREATER,2,"0>",docode,0,zeroln-zerolf
 .zerolf bit 7,b         ; test sign bit
         jr z,zerol2     ; if positive, go to test <>0
@@ -399,7 +399,7 @@
 .zeroln
         next
 
-;C =      x1 x2 -- flag         test x1=x2
+;C =                x1 x2 -- flag               Test equality
     head EQUAL,1,"=",docode,0,equaln-equalf
 .equalf pop hl
         or a
@@ -410,7 +410,7 @@
 .equaln
         next
 
-;X <>     x1 x2 -- flag    test not eq (not ANSI)
+;X <>               x1 x2 -- flag               Test not equals
     head NOTEQUAL,2,"<>",docode,0,nequln-nequlf
 .nequlf pop hl
         or a
@@ -421,7 +421,7 @@
 .nequln
         next
 
-;C <      n1 n2 -- flag        test n1<n2, signed
+;C <                n1 n2 -- flag               Test n1<n2, signed
     head LESS,1,"<",docode,0,0
         pop hl
         or a
@@ -438,11 +438,11 @@
 .revsense jp m,tosfalse ; OV: if -ve, reslt false
         jr tostrue      ;     if +ve, result true
 
-;C >     n1 n2 -- flag         test n1>n2, signed
+;C >                n1 n2 -- flag               Test n1>n2, signed
     head GREATER,1,">",docolon,0,0
         defw SWOP,LESS,EXIT
 
-;C U<    u1 u2 -- flag       test u1<n2, unsigned
+;C U<               u1 u2 -- flag               Test u1<n2, unsigned
     head ULESS,2,"U<",docode,0,ulessn-ulessf
 .ulessf pop hl
         or a
@@ -453,7 +453,7 @@
 .ulessn
         next
 
-;X DU<  ud1 ud2 -- flag         test ud1<ud2, unsigned
+;X DU<              ud1 ud2 -- flag             Test ud1<ud2, unsigned
     head DULESS,3,"DU<",docode,0,dulesn-dulesf
 .dulesf pop hl
         ex (sp),hl      ; HL=low word of ud1, BC=low word of ud2
@@ -468,7 +468,7 @@
 .dulesn
         next
 
-;X U>    u1 u2 -- flag     u1>u2 unsgd (not ANSI)
+;X U>               u1 u2 -- flag               Test u1>u2, unsigned
     head UGREATER,2,"U>",docode,0,ugrtn-ugrtf
 .ugrtf  ld h,b
         ld l,c
@@ -482,7 +482,7 @@
         next
 
 
-;C UM*     u1 u2 -- ud   unsigned 16x16->32 mult.
+;C UM*              u1 u2 -- ud                 Unsigned 16x16->32 multiply
     head UMSTAR,3,"UM*",docode,0,0
         push bc
         exx
@@ -505,7 +505,7 @@
         pop bc      ; put TOS back in BC
         next
 
-;C UM/MOD   ud u1 -- u2 u3   unsigned 32/16->16
+;C UM/MOD           ud u1 -- u2 u3              Unsigned 32/16->16 division & remainder
     head UMSLASHMOD,6,"UM/MOD",docode,0,0
         push bc
         exx

@@ -34,7 +34,7 @@ if WORDSET_FILE
         defw $80
 
 
-;Z INTERPRETM   i*x -- j*x
+;- INTERPRETM       i*x -- j*x
 ;   BEGIN  REFILL  WHILE  INTERPRET  REPEAT ;
     nohead INTERPRETM,docolon
 .iprtm1 defw REFILL
@@ -44,7 +44,7 @@ if WORDSET_FILE
 .iprtm2 defw EXIT
 
 
-;X INCLUDE-FILE         i*x fileid -- j*x
+;X INCLUDE-FILE     i*x fileid -- j*x           Interpret from file handle
 ;   >R ['] INTERPRETM INPUTFBUF INPUTFLEN R>
 ;   0 NEST-INPUT ;
     head INCLUDEFILE,12,"INCLUDE-FILE",docolon,0,0
@@ -52,7 +52,7 @@ if WORDSET_FILE
         defw ZERO,NESTINPUT,EXIT
 
 
-;X INCLUDED             i*x caddr u -- j*x
+;X INCLUDED         i*x caddr u -- j*x          Interpret from named file
 ;   R/O OPEN-FILE THROW
 ;   INCLUDE-FILE ;
     head INCLUDED,8,"INCLUDED",docolon,0,0

@@ -26,15 +26,15 @@ if WORDSET_REGIONS
 ; ======================================================================
 
 
-;Z CURNS    -- a-addr       holds current name/codespace pointer
+;- CURNS            -- a-addr                   Holds current name/codespace pointer
    nohead CURNS,docon
         defw usr_curns
 
-;Z CURDS    -- a-addr       holds current dataspace pointer
+;- CURDS            -- a-addr                   Holds current dataspace pointer
    nohead CURDS,docon
         defw usr_curds
 
-;Z RAM          --              ; use RAM dataspace
+;Z RAM              --                          Use RAM dataspace
 ;   DPS CURDS ! ;
     head RAM,3,"RAM",docode,0,ramn-ramf
 .ramf   ld hl,usr_dps
@@ -42,7 +42,7 @@ if WORDSET_REGIONS
 .ramn
         next
 
-;Z ROM2         --              ; use segment 2 ROM dataspace
+;Z ROM2             --                          Use segment 2 ROM dataspace
 ;   DPS 2 + CURDS ! ;
     head ROM2,4,"ROM2",docode,0,rom2n-rom2f
 .rom2f  ld hl,usr_dps+2
@@ -50,7 +50,7 @@ if WORDSET_REGIONS
 .rom2n
         next
 
-;Z ROM1         --              ; use segment 1 ROM dataspace
+;Z ROM1             --                          Use segment 1 ROM dataspace
 ;   DPS 4 + CURDS ! ;
     head ROM1,4,"ROM1",docode,0,rom1n-rom1f
 .rom1f  ld hl,usr_dps+4
@@ -58,7 +58,7 @@ if WORDSET_REGIONS
 .rom1n
         next
 
-;Z NS   --              set code/namespace to current dataspace
+;Z NS               --                          Set code/namespace to current dataspace
 ;   CURDS @ CURNS ! ;   
     head NS,2,"NS",docode,0,nspacn-nspacf
 .nspacf ld hl,(usr_curds)
@@ -66,7 +66,7 @@ if WORDSET_REGIONS
 .nspacn
         next
 
-;Z NSDS --              ensure namespace=dataspace
+;- NSDS             --                          Ensure namespace=dataspace
 ;                       exception -4093 thrown if not
     nohead NSDS,docode
         exx

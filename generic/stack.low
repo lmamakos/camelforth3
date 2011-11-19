@@ -24,13 +24,13 @@
 ; ======================================================================
 
 
-;C DUP      x -- x x      duplicate top of stack
+;C DUP              x -- x x                    Duplicate top of stack
     head DUP,3,"DUP",docode,0,dupn-dupf
 .dupf   push bc
 .dupn
         next
 
-;C ?DUP     x -- 0 | x x    DUP if nonzero
+;C ?DUP             x -- 0 | x x                DUP if nonzero
     head QDUP,4,"?DUP",docode,0,qdupn-qdupf
 .qdupf  ld a,b
         or c
@@ -39,13 +39,13 @@
 .qdupn
         next
 
-;C DROP     x --          drop top of stack
+;C DROP             x --                        Drop top of stack
     head DROP,4,"DROP",docode,0,dropn-dropf
 .dropf  pop bc
 .dropn
         next
 
-;C SWAP     x1 x2 -- x2 x1    swap top two items
+;C SWAP             x1 x2 -- x2 x1              Swap top two items
     head SWOP,4,"SWAP",docode,0,swopn-swopf
 .swopf  pop hl
         push bc
@@ -54,7 +54,7 @@
 .swopn
         next
 
-;C OVER    x1 x2 -- x1 x2 x1   per stack diagram
+;C OVER             x1 x2 -- x1 x2 x1           Copy 2OS over TOS
     head OVER,4,"OVER",docode,0,overn-overf
 .overf  pop hl
         push hl
@@ -64,7 +64,7 @@
 .overn
         next
 
-;C ROT    x1 x2 x3 -- x2 x3 x1  per stack diagram
+;C ROT              x1 x2 x3 -- x2 x3 x1        Rotate top 3 stack items
     head ROT,3,"ROT",docode,0,rotn-rotf
         ; x3 is in TOS
 .rotf   pop hl          ; x2
@@ -75,13 +75,13 @@
 .rotn
         next
 
-;X NIP    x1 x2 -- x2           per stack diagram
+;X NIP              x1 x2 -- x2                 Discard 2nd stack item
     head NIP,3,"NIP",docode,0,nipn-nipf
 .nipf   pop hl          ; discard second item
 .nipn
         next
 
-;X TUCK   x1 x2 -- x2 x1 x2     per stack diagram
+;X TUCK             x1 x2 -- x2 x1 x2           Copy TOS under 2OS
     head TUCK,4,"TUCK",docode,0,tuckn-tuckf
 .tuckf  pop hl
         push bc         ; insert top item
@@ -89,7 +89,7 @@
 .tuckn
         next
 
-;C 2DROP  x1 x2 --          drop 2 cells
+;C 2DROP            x1 x2 --                    Drop 2 cells
 ;   DROP DROP ;
     head TWODROP,5,"2DROP",docode,0,tdropn-tdropf
 .tdropf pop bc
@@ -97,7 +97,7 @@
 .tdropn
         next
 
-;C 2DUP   x1 x2 -- x1 x2 x1 x2   dup top 2 cells
+;C 2DUP             x1 x2 -- x1 x2 x1 x2        Duplicate top 2 cells
 ;   OVER OVER ;
     head TWODUP,4,"2DUP",docode,0,tdupn-tdupf
 .tdupf  pop hl
@@ -107,7 +107,7 @@
 .tdupn
         next
 
-;C 2SWAP  x1 x2 x3 x4 -- x3 x4 x1 x2  per diagram
+;C 2SWAP            x1 x2 x3 x4 -- x3 x4 x1 x2  Swap top two pairs of cells
 ;   ROT >R ROT R> ;
     head TWOSWAP,5,"2SWAP",docode,0,tswapn-tswapf
 .tswapf pop hl  ; bc=x4, hl=x3
@@ -125,7 +125,7 @@
 .tswapn
         next
 
-;C 2OVER  x1 x2 x3 x4 -- x1 x2 x3 x4 x1 x2
+;C 2OVER            x1x2 x3x4--x1x2 x3x4 x1x2   Copy 2OS pair over TOS pair
 ;   >R >R 2DUP R> R> 2SWAP ;
     head TWOOVER,5,"2OVER",docode,0,tovern-toverf
 .toverf exx
@@ -145,7 +145,7 @@
 .tovern
         next
 
-;C >R    x --   R: -- x   push to return stack
+;C >R               x --   R: -- x              Push to return stack
     head TOR,2,">R",docode,0,torn-torf
 .torf   dec ix          ; push TOS onto rtn stk
         ld (ix+0),b
@@ -155,7 +155,7 @@
 .torn
         next
 
-;X 2>R   x y --  R: -- x y  double push to return stack
+;X 2>R              x y --  R: -- x y           Double push to return stack
     head TWOTOR,3,"2>R",docode,0,twotrn-twotrf
 .twotrf pop hl
         dec ix
@@ -170,7 +170,7 @@
 .twotrn
         next
 
-;C R>    -- x    R: x --   pop from return stack
+;C R>               -- x   R: x --              Pop from return stack
     head RFROM,2,"R>",docode,0,rfromn-rfromf
 .rfromf push bc         ; push old TOS
         ld c,(ix+0)     ; pop top rtn stk item
@@ -180,7 +180,7 @@
 .rfromn
         next
 
-;X 2R>   -- x y  R: x y --   double pop from return stack
+;X 2R>              -- x y  R: x y --           Double pop from return stack
     head TWORFROM,3,"2R>",docode,0,tworfn-tworff
 .tworff push bc         ; push old TOS
         ld c,(ix+0)
@@ -195,7 +195,7 @@
 .tworfn
         next
 
-;C R@    -- x     R: x -- x   fetch from rtn stk
+;C R@               -- x  R: x -- x             Fetch from return stack
     head RFETCH,2,"R@",docode,0,rfetcn-rfetcf
 .rfetcf push bc         ; push old TOS
         ld c,(ix+0)     ; fetch top rtn stk item
@@ -203,7 +203,7 @@
 .rfetcn
         next
 
-;X 2R@   -- x y   R: x y -- x y  double fetch from return stack
+;X 2R@              -- x y   R: x y -- x y      Double fetch from return stack
     head TWORFETCH,3,"2R@",docode,0,twrftn-twrftf
 .twrftf push bc         ; push old TOS
         ld c,(ix+2)
@@ -214,7 +214,7 @@
 .twrftn
         next
 
-;Z SP@  -- a-addr       get data stack pointer
+;- SP@              -- a-addr                   Get data stack pointer
     nohead SPFETCH,docode
         push bc
         ld hl,0
@@ -223,7 +223,7 @@
         ld c,l
         next
 
-;Z SP!  a-addr --       set data stack pointer
+;- SP!              a-addr --                   Set data stack pointer
     nohead SPSTORE,docode
         ld h,b
         ld l,c
@@ -231,14 +231,14 @@
         pop bc          ; get new TOS
         next
 
-;Z RP@  -- a-addr       get return stack pointer
+;- RP@              -- a-addr                   Get return stack pointer
     nohead RPFETCH,docode
         push bc
         push ix
         pop bc
         next
 
-;Z RP!  a-addr --       set return stack pointer
+;- RP!              a-addr --                   Set return stack pointer
     nohead RPSTORE,docode
         push bc
         pop ix

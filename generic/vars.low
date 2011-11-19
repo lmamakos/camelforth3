@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C BASE    -- a-addr       holds conversion radix
+;C BASE             -- a-addr                   Holds conversion radix
     head BASE,4,"BASE",docode,0,basen-basef
 .basef  push bc
         push iy
@@ -36,7 +36,7 @@
 .basen
         next
 
-;Z DP       -- a-addr       address of current dataspace pointer
+;Z DP               -- a-addr                   Address of current dataspace pointer
 ;  CURDS @ ;
    head DP,2,"DP",docode,0,dpn-dpf
 .dpf    push bc
@@ -44,7 +44,7 @@
 .dpn
         next
 
-;Z LP       -- a-addr     Leave-stack pointer
+;- LP               -- a-addr                   Leave-stack pointer
     nohead LP,docode
         push bc
         push iy
@@ -55,7 +55,7 @@
         ld c,l
         next
 
-;X SOURCE-ID    -- sourceid
+;X SOURCE-ID        -- sourceid                 Input source identifier
 ;   'SOURCE-ID @ ;
     head SOURCEID,9,"SOURCE-ID",docode,0,srcidn-srcidf
 .srcidf push bc
@@ -65,7 +65,7 @@
 
 ; Initial stack pointer
 
-;Z S0       -- a-addr     end of parameter stack
+;- S0               -- a-addr                   End of parameter stack
     nohead S0,docode
         push bc
         ld bc,(initsp)
@@ -73,22 +73,22 @@
 
 ; Initial return stack pointer (per task)
 
-;Z R0                   -- a-addr       End of return stack
+;- R0               -- a-addr                   End of return stack
     nohead R0,docode
         push bc
         ld c,(iy+usr_r0)
         ld b,(iy+usr_r0+1)
         next
 
-;Z UINIT    -- addr  initial values for user area
-;                    Unspecified values are ERASEd by COLD
+;Z UINIT            -- addr                     Initial values for user area
+;   Unspecified values are ERASEd by COLD
     head UINIT,5,"UINIT",docode,0,uinitn-uinitf
 .uinitf push    bc
         ld      bc,(uinitadd)
 .uinitn
         next
 
-;Z 0    -- 0            push 0 onto the stack
+;Z 0                -- 0                        Push 0 onto the stack
     head ZERO,1,"0",docode,0,zeron-zerof
 .zerof  push bc
 .tosfalse
@@ -96,14 +96,14 @@
 .zeron
         next
 
-;Z 1    -- 1            push 1 onto the stack
+;Z 1                -- 1                        Push 1 onto the stack
     head ONE,1,"1",docode,0,onen-onef
 .onef   push bc
         ld bc,1
 .onen
         next
 
-;Z -1   -- -1           push -1 onto the stack
+;Z -1               -- -1                       Push -1 onto the stack
     head MINUSONE,2,"-1",docode,0,monen-monef
 .monef  push bc
         ld bc,-1

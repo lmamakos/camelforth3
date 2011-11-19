@@ -24,12 +24,12 @@
 ; ======================================================================
 
 
-;X EKEY>CHAR  u -- u false | c true     convert key event to char
+;X EKEY>CHAR        u -- u false | c true       Convert key event to char
 ;   DUP 256 < ;
     head EKEYTOCHAR,9,"EKEY>CHAR",docolon,0,0
         defw DUP,LIT,256,LESS,EXIT
 
-;Z >DIGIT   n -- c      convert to 0..9A..Z
+;- >DIGIT           n -- c                      Convert to 0..9A..Z
 ;   [ HEX ] DUP 9 > 7 AND + 30 + ;
      nohead TODIGIT,docode
         ld a,c
@@ -40,7 +40,7 @@
         ld c,a
         next
 
-;C HOLD  char --        add char to output string
+;C HOLD             char --                     Add char to output string
 ;   -1 HP +!  HP @ C! ;
     head HOLD,4,"HOLD",docode,0,holdn-holdf
 .holdf  ld hl,(usr_hp)
@@ -51,7 +51,7 @@
 .holdn
         next
 
-;C <#    --             begin numeric conversion
+;C <#               --                          Begin numeric conversion
 ;   PAD HP ! ;          (initialize Hold Pointer)
     head LESSNUM,2,"<#",docode,0,lessnn-lessnf
 .lessnf ld hl,usr_pad
@@ -59,7 +59,7 @@
 .lessnn
         next
 
-;C #>    ud1 -- c-addr u    end conv., get string
+;C #>               ud1 -- c-addr u             End numeric conversion, get string
 ;   2DROP HP @ PAD OVER - ;
     head NUMGREATER,2,"#>",docode,0,numgrn-numgrf
 .numgrf pop bc
@@ -73,7 +73,7 @@
 .numgrn
         next
 
-;C DECIMAL  --      set number base to decimal
+;C DECIMAL          --                          Set number base to decimal
 ;   10 BASE ! ;
     head DECIMAL,7,"DECIMAL",docode,0,decimn-decimf
 .decimf ld (iy+usr_base),10
@@ -81,7 +81,7 @@
 .decimn
         next
 
-;X HEX     --       set number base to hex
+;X HEX              --                          Set number base to hex
 ;   16 BASE ! ;
     head HEX,3,"HEX",docode,0,hexn-hexf
 .hexf   ld (iy+usr_base),16

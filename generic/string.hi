@@ -29,12 +29,12 @@ if WORDSET_STRING
 ; not included here:  -TRAILING  CMOVE  CMOVE>
 
 
-;X BLANK        caddr u --
+;X BLANK            caddr u --                  Fill memory with spaces
 ;   BL FILL ;
     head BLANK,5,"BLANK",docolon,0,0
         defw BL,FILL,EXIT
 
-;X COMPARE      caddr1 u1 caddr2 u2 -- n        ANS string compare
+;X COMPARE          caddr1 u1 caddr2 u2 -- n    String compare
 ;   ROT 2DUP UMIN >R
 ;   2SWAP R> S=
 ;   DUP IF  NIP  ELSE  SWAP ROT - POLARITY  THEN
@@ -47,7 +47,7 @@ if WORDSET_STRING
 .compr1 defw SWOP,ROT,MINUS,POLARITY
 .compr2 defw NIP,EXIT
 
-;X SLITERAL     Compile: caddr u --     Run: -- caddr u
+;X SLITERAL         caddr u --                  Compile literal string
 ;   POSTPONE (S")
 ;   DUP C,
 ;   >R HERE R@ CMOVE R> ALLOT ; IMMEDIATE

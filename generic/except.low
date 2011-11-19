@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;Z HANDLER    -- addr
+;- HANDLER          -- addr
     nohead HANDLER,docode
         push bc
         push iy
@@ -35,7 +35,7 @@
         ld c,l
         next
 
-;Z ABORT"S    -- addr
+;Z ABORT"S          -- addr                     String for ABORT"
     head ABORTQS,7,"ABORT"&$22&"S",docode,0,abrtqn-abrtqf
 .abrtqf push bc
         push iy

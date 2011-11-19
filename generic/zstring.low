@@ -26,7 +26,7 @@ if WORDSET_ZSTRING
 ; ======================================================================
 
 
-;Z S>0   c-addr n -- c-addr'   Convert string to null-terminated
+;Z S>0              c-addr n -- c-addr'         Convert string to null-terminated
     head STRTONUL,3,"S>0",docode,0,strnun-strnuf
 .strnuf pop hl          ; HL=source address
         ld b,0          ; ensure count < 256 to avoid memory corruption

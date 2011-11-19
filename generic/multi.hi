@@ -26,11 +26,11 @@ if WORDSET_MULTI
 ; ======================================================================
 
 
-;Z #TASKS       ( -- addr )             Variable containing # active tasks
+;Z #TASKS           -- addr                     Variable containing # active tasks
     head NUMTASKS,6,"#TASKS",docon,0,0
         defw usr_numtasks
 
-;Z TERM         ( -- addr )             LINK of the terminal task
+;Z TERM             -- addr                     LINK of the terminal task
     head TERM,4,"TERM",docon,0,0
         defw pertask_start
 
@@ -47,7 +47,7 @@ if WORDSET_MULTI
 ;     LINK+pertask_size+DATA_STACK_SIZE         return stack bottom
 ; First byte after region at LINK+pertask_size+DATA_STACK_SIZE+RET_STACK_SIZE
 
-;Z TASK:        ( "name" -- )           Create a new task
+;Z TASK:            "<spaces>name" --           Create a new task
 ;   CURDS @ RAM
 ;   usr_s0 @ 0=                         if necessary allocate terminal swap spc
 ;   IF  DATA_STACK_SPACE ALLOT  HERE usr_s0 ! THEN
@@ -69,14 +69,14 @@ if WORDSET_REGIONS
 endif ; WORDSET_REGIONS
         defw EXIT
 
-;Z PAUSE        ( -- )                  Switch to next task (DEFERred)
+;Z PAUSE            defer: --                   Switch to next task action
 ;   DEFER PAUSE
     head PAUSE,5,"PAUSE",dodefer,0,0
         defw usr_pause
 
 
-;Z AWAKE?       ( task -- a|0 )         If active, gives address of LINK in
-;   >R #TASKS @ LINK                    previous task
+;Z AWAKE?           task -- a|0                 If active, gives address of LINK in previous task
+;   >R #TASKS @ LINK
 ;   BEGIN  OVER
 ;   WHILE  SWAP 1- OVER @ DUP R@ =
 ;          IF  R> 2DROP DROP EXIT  THEN
@@ -93,7 +93,7 @@ endif ; WORDSET_REGIONS
         defw BRANCH,awake1
 .awake2 defw RFROM,TWODROP,DROP,ZERO,EXIT
 
-;Z SLEEP        ( task -- )             Remove task from chain unless TERM
+;Z SLEEP            task --                     Remove task from chain unless TERM
 ;   DUP TERM <>
 ;   IF  DUP AWAKE? ?DUP
 ;       IF  OVER @              ( task prev next )
@@ -107,12 +107,12 @@ endif ; WORDSET_REGIONS
         defw SWOP,STORE,MINUSONE,NUMTASKS,PLUSSTORE
 .sleep1 defw DROP,EXIT
 
-;Z STOP         ( -- )                  Puts current task to sleep
+;Z STOP             --                          Put current task to sleep
 ;   LINK SLEEP (PAUSE) ;
     head STOP,4,"STOP",docolon,0,0
         defw LINK,SLEEP,BRPAUSE,EXIT
 
-;Z WAKE         ( task -- )             Inserts task into chain
+;Z WAKE             task --                     Insert task into chain
 ;   DUP AWAKE? 0=
 ;   IF  DUP DUP LINK DUP @      ( new new new curr next )
 ;       ROT ! !
@@ -125,8 +125,8 @@ endif ; WORDSET_REGIONS
         defw ONE,NUMTASKS,PLUSSTORE
 .wake1  defw DROP,EXIT
 
-;Z PURGE        ( -- )                  Kill all processes and ret to TERM
-;   LINK                                Does NOT disable multitasking
+;Z PURGE            --                          Kill all processes and ret to TERM
+;   LINK
 ;   BEGIN  @ DUP SLEEP #TASKS 1 =  UNTIL
 ;   DROP PAUSE ;
     head PURGE,5,"PURGE",docolon,0,0
@@ -141,17 +141,17 @@ endif ; WORDSET_REGIONS
 ; and the task gracefully stopped. Users could reimplement this to report
 ; exceptions, for example.
 
-;Z RUN  ( xt -- )                       Top-level word in subsidiary tasks
+;Z RUN              defer: xt --                Top-level word in subsidiary tasks
 ;   DEFER RUN ;                         
     head RUN,3,"RUN",dodefer,0,0
         defw usr_runtask
 
-;Z (RUN)        ( xt -- )               Default action for RUN
+;Z (RUN)            xt --                       Default action for RUN
 ;   CATCH DROP STOP ;
     head BRRUN,5,"(RUN)",docolon,0,0
         defw CATCH,DROP,STOP,EXIT
 
-;Z TASK!        ( xt task -- )          Set up a task ready to WAKE
+;Z TASK!            xt task --                  Set up a task ready to WAKE
 ;   LINK OVER pertask_size CMOVE                ( copy current user vars )
 ;   DUP pertask_size+DATA_STACK_SIZE+RET_STACK_SIZE +
 ;   DUP >R OVER usr_r0 + !                      ( set R0 )

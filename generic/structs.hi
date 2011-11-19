@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C IF       -- adrs    conditional forward branch
+;C IF               f --                        Conditional forward branch
 ;   FAST?
 ;   IF  compile code: ld a,b; or c; pop bc; jp z,
 ;   ELSE  ['] qbranch ,BRANCH
@@ -41,7 +41,7 @@ endif ; WORDSET_FASTCODE
 .IF1    defw LIT,QBRANCH,COMMABRANCH
 .IF2    defw HERE,DUP,COMMADEST,EXIT
 
-;Z ?IF      -- adrs   non-destructive conditional forward branch
+;Z ?IF              f -- f                      Non-destructive conditional forward branch
 ;   FAST?
 ;   IF  compile code: ld a,b;or c;jp z,
 ;   ELSE  ['] DUP ,XT  ['] qbranch ,BRANCH
@@ -57,12 +57,12 @@ endif ; WORDSET_FASTCODE
 .QIF1   defw LIT,DUP,COMMAXT,LIT,QBRANCH,COMMABRANCH
 .QIF2   defw HERE,DUP,COMMADEST,EXIT
 
-;C THEN     adrs --        resolve forward branch
+;C THEN             --                          Resolve forward branch
 ;   HERE SWAP !DEST ; IMMEDIATE
     head THEN,4,"THEN",docolon,1,0
         defw HERE,SWOP,STOREDEST,EXIT
 
-;C ELSE     adrs1 -- adrs2    branch for IF..ELSE
+;C ELSE             --                          Inverse conditional forward branch
 ;   FAST?
 ;   IF  compile code: jp
 ;   ELSE  ['] branch ,BRANCH
@@ -80,7 +80,7 @@ endif ; WORDSET_FASTCODE
 .ELSE2  defw HERE,DUP,COMMADEST
         defw SWOP,THEN,EXIT
 
-;C UNTIL    adrs --   conditional backward branch
+;C UNTIL            f --                        Conditional backward branch
 ;   FAST?
 ;   IF  compile code: ld a,b; or c; pop bc; jp z,
 ;   ELSE  ['] qbranch ,BRANCH
@@ -96,7 +96,7 @@ endif ; WORDSET_FASTCODE
 .UNTIL1 defw LIT,QBRANCH,COMMABRANCH
 .UNTIL2 defw COMMADEST,EXIT
 
-;X AGAIN    adrs --      uncond'l backward branch
+;X AGAIN            --                          Unconditional backward branch
 ;   FAST?
 ;   IF  compile code: jp
 ;   ELSE  ['] branch ,BRANCH
@@ -112,19 +112,19 @@ endif ; WORDSET_FASTCODE
 .AGAIN1 defw LIT,BRANCH,COMMABRANCH
 .AGAIN2 defw COMMADEST,EXIT
 
-;C REPEAT   adrs1 adrs2 --     resolve WHILE loop
+;C REPEAT           --                          While loop terminator
 ;   SWAP POSTPONE AGAIN POSTPONE THEN ; IMMEDIATE
     head REPEAT,6,"REPEAT",docolon,1,0
         defw SWOP,AGAIN,THEN,EXIT
 
-;C DO       -- adrs   L: -- 0
+;C DO               n1 n2 --                    Loop start
 ;   ['] xdo ,XT   HERE     target for bwd branch
 ;   0 >L ; IMMEDIATE           marker for LEAVEs
     head DO,2,"DO",docolon,1,0
         defw LIT,XDO,COMMAXT,HERE
         defw ZERO,TOL,EXIT
 
-;X ?DO      -- addr1  L: -- 0 addr2
+;X ?DO              n1 n2 --                    Loop start, conditional on n1<>n2
 ;   0 >L                        marker for LEAVEs
 ;   POSTPONE 2DUP POSTPONE =
 ;   POSTPONE IF POSTPONE 2DROP
@@ -137,7 +137,7 @@ endif ; WORDSET_FASTCODE
         defw ELSE,TOL
         defw LIT,XDO,COMMAXT,HERE,EXIT
 
-;Z ENDLOOP   adrs xt --   L: 0 a1 a2 .. aN --
+;- ENDLOOP          adrs xt -- L: 0 a1 a2 .. aN --
 ;   ,BRANCH  ,DEST                backward loop
 ;   BEGIN L> ?DUP WHILE POSTPONE THEN REPEAT ;
 ;                                 resolve LEAVEs
@@ -148,17 +148,17 @@ endif ; WORDSET_FASTCODE
         defw THEN,BRANCH,LOOP1
 .LOOP2  defw EXIT
 
-;C LOOP    adrs --   L: 0 a1 a2 .. aN --
+;C LOOP             --                          DO loop terminator
 ;   ['] xloop ENDLOOP ;  IMMEDIATE
     head LOOP,4,"LOOP",docolon,1,0
         defw LIT,XLOOP,ENDLOOP,EXIT
 
-;C +LOOP   adrs --   L: 0 a1 a2 .. aN --
+;C +LOOP            n --                        Stepped DO loop terminator
 ;   ['] xplusloop ENDLOOP ;  IMMEDIATE
     head PLUSLOOP,5,"+LOOP",docolon,1,0
         defw LIT,XPLUSLOOP,ENDLOOP,EXIT
 
-;C LEAVE    --    L: -- adrs
+;C LEAVE            --                          Immediately terminate DO loop
 ;   ['] UNLOOP ,XT
 ;   ['] branch ,BRANCH   HERE DUP ,DEST  >L
 ;   ; IMMEDIATE      unconditional forward branch
@@ -168,13 +168,13 @@ endif ; WORDSET_FASTCODE
         defw HERE,DUP,COMMADEST,TOL,EXIT
 
 
-;X CASE   C: -- csys
+;X CASE             x -- x                      Case structure start
 ;   POSTPONE TRUE POSTPONE IF ; IMMEDIATE
     head CASE,4,"CASE",docolon,1,0
         defw LIT,TRUE,COMMAXT
         defw IF,EXIT
 
-;X OF     C: -- ofsys           Runtime: ( x1 x2 -- | x1 )
+;X OF               x1 x2 -- | x1               Conditional case start
 ;   POSTPONE OVER POSTPONE = POSTPONE IF POSTPONE DROP ; IMMEDIATE
     head OF,2,"OF",docolon,1,0
         defw LIT,OVER,COMMAXT
@@ -183,24 +183,24 @@ endif ; WORDSET_FASTCODE
         defw LIT,DROP,COMMAXT
         defw EXIT
 
-;X ENDOF  C: csys1 ofsys -- csys2
+;X ENDOF            --                          Conditional case end
 ;   SWAP POSTPONE THEN POSTPONE ELSE ; IMMEDIATE
     head ENDOF,5,"ENDOF",docolon,1,0
         defw SWOP,THEN,ELSE,EXIT
 
-;X ENDCASE  C: csys --          Runtime: ( x -- )
+;X ENDCASE          x --                        Case structure end
 ;   POSTPONE DROP POSTPONE THEN ; IMMEDIATE
     head ENDCASE,7,"ENDCASE",docolon,1,0
         defw LIT,DROP,COMMAXT
         defw THEN,EXIT
 
-;Z FOR          C: -- addr      Runtime: ( u --  R: -- u )
+;Z FOR              u --  R: -- u               Simple iterative loop start
 ;   POSTPONE >R HERE ; IMMEDIATE
     head FOR,3,"FOR",docolon,1,0
         defw LIT,TOR,COMMAXT
         defw HERE,EXIT
 
-;Z STEP         C: addr --      Runtime: ( R: uN uN-1..u1 u0 -- )
+;Z STEP             --   R: u1 -- |u2           Simple iterative loop end
 ;   FAST?
 ;   IF  HERE brnextn-brnexts ALLOT
 ;       brnexts OVER brnextn-brnexts CMOVE

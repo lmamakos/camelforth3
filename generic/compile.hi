@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C [']  --         find word & compile as literal
+;C [']              --                          Find word & compile as literal
 ;   '  ,LIT ; IMMEDIATE
 ; When encountered in a colon definition, the
 ; phrase  ['] xxx  will cause   LIT,xxt  to be
@@ -35,7 +35,7 @@
     head BRACTICK,3,"[']",docolon,1,0
         defw TICK,COMMALIT,EXIT
 
-;C POSTPONE  --   postpone compile action of word
+;C POSTPONE         "<spaces>name" --           Postpone compile action of word
 ;   BL WORD FIND DUP 0= IF  -13 THROW  THEN
 ;   0< IF   -- xt  non immed: add code to current
 ;                  def'n to compile xt later.
@@ -52,12 +52,12 @@
 .POST1  defw COMMAXT
 .POST2  defw EXIT
 
-;Z ,CF    adrs --       append a code field
+;- ,CF              adrs --                     Append a code field
 ;   HERE !CF 3 ALLOT ;  Z80 VERSION (3 bytes)
     nohead COMMACF,docolon
         defw HERE,STORECF,LIT,3,ALLOT,EXIT
 
-;Z !COLON   --      change code field to docolon
+;- !COLON           --                          Change code field to docolon
 ;   docolon-adrs LATEST @ NFA>CFA !CF -1 CELLS ALLOT ;
 ; This should be used immediately after CREATE.
 ; Colon definitions don't need a pointer to the body, as
@@ -68,24 +68,24 @@
         defw LIT,docolon,LATEST,FETCH,NFATOCFA
         defw STORECF,LIT,-2,ALLOT,EXIT
 
-;C RECURSE  --      recurse current definition
+;C RECURSE          --                          Recurse current definition
 ;   LATEST @ NFA>CFA ,XT ; IMMEDIATE
     head RECURSE,7,"RECURSE",docolon,1,0
         defw LATEST,FETCH,NFATOCFA,COMMAXT,EXIT
 
-;C ALIGN    --                         align HERE
+;C ALIGN            --                          Align HERE
     head ALIGN,5,"ALIGN",docolon,1,0
         defw EXIT
 
-;C ALIGNED  addr -- a-addr       align given addr
+;C ALIGNED          addr -- a-addr              Align given addr
     head ALIGNED,7,"ALIGNED",docolon,1,0
         defw EXIT
 
-;C CHARS    n1 -- n2            chars->adrs units
+;C CHARS            n1 -- n2                    Chars->adresss units
     head CHARS,5,"CHARS",docolon,1,0
         defw EXIT
 
-;X UNUSED       -- u            ; unused space in current dataspace
+;X UNUSED           -- u                        Unused space in current dataspace
 ;   DP DPS - unusedend + @
 ;   HERE - ;
     head UNUSED,6,"UNUSED",docolon,0,0

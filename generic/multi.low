@@ -33,7 +33,7 @@ if WORDSET_MULTI
 ;   GELLIPSE/GCIRCLE (every "step") (Z88-specific)
 
 
-;Z LINK         ( -- addr )             Variable containing link to next task
+;Z LINK             -- addr                     Variable containing link to next task
     head LINK,4,"LINK",docode,0,linkn-linkf
 .linkf  push bc
         push iy
@@ -51,7 +51,7 @@ if WORDSET_MULTI
 ; to time out and switch off as normal. The multi version uses OS_TIN and
 ; therefore never times out.
 
-;Z SINGLE       ( -- )                  Disable multitasking
+;Z SINGLE           --                          Disable multitasking
 ;   ['] NOOP IS PAUSE
 ;   ['] EKEYS IS EKEY ;
     head SINGLE,6,"SINGLE",docode,0,0
@@ -61,7 +61,7 @@ if WORDSET_MULTI
         ld (usr_ekey),hl
         next
 
-;Z MULTI        ( -- )                  Enable multitasking
+;Z MULTI            --                          Enable multitasking
 ;   ['] (PAUSE) IS PAUSE
 ;   ['] EKEYM IS EKEY ;
     head MULTI,5,"MULTI",docode,0,0
@@ -78,7 +78,7 @@ if WORDSET_MULTI
 ; going to be far smaller than the 128 cells allowed, so we take the trouble
 ; to calculate the actual size we need to transfer.
 
-;Z (PAUSE)                              Switch to next task
+;- (PAUSE)          --                          Switch to next task
     nohead BRPAUSE,docode
         push bc                         ; save TOS
         push ix                         ; save RP

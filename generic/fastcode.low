@@ -26,7 +26,7 @@ if WORDSET_FASTCODE
 ; ======================================================================
 
 
-;Z (ENDFAST)    --                              Exit fast inline code and
+;- (ENDFAST)        --                          Exit fast inline code and
 ;                                               continue with colon definition
 ; This is a special definition which is executed with a call from inline code
 .BRENDFAST
@@ -34,7 +34,7 @@ if WORDSET_FASTCODE
         innext                          ; start executing again
 
 
-;Z FAST?   -- flag        return fast code compilation mode (0 or 1)
+;Z FAST?            -- f                        Return fast code compilation mode (0 or 1)
    head FASTQ,5,"FAST?",docode,0,0
         push bc
         ld a,(usr_fastcomp)

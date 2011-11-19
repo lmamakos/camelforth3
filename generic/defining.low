@@ -53,7 +53,7 @@
         ld b,(hl)
         innext          ; inline NEXT for speed
 
-;Z DEFER        "name" --       define deferred word
+;Z DEFER            "<spaces>name" --           Define deferred word
 ;   CREATE ['] NOOP , DOES> (code fragment)
     head DEFER,5,"DEFER",docolon,0,0
         defw CREATE,LIT,NOOP,COMMA,XDOES
@@ -71,7 +71,7 @@
         pop de          ; restore IP
         jp (hl)         ; execute word
 
-;X VALUE        x "<spaces>name" --     create value
+;X VALUE            x "<spaces>name" --         Create value
 ;   CREATE , DOES> (codefragment)
     head VALUE,5,"VALUE",docolon,0,0
         defw CREATE,COMMA,XDOES
@@ -87,7 +87,7 @@
         ld b,(hl)       ; TOS=value
         next    
 
-;C CONSTANT     x --    define constant
+;C CONSTANT         x "<spaces>name" --         Define constant
 ;   NSDS CREATE -1 CELLS ALLOT , DOES> (code fragment)
 ; Constants don't need a pointer in their parameter field, as
 ; they should always be compiled with DATASPACE=NAMESPACE

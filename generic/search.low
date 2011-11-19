@@ -26,7 +26,7 @@ if WORDSET_SEARCHORDER
 ; ======================================================================
 
 
-;X GET-CURRENT          -- wid  get compilation wid
+;X GET-CURRENT      -- wid                      Get compilation wordlist ID
 ;   CURRENT @ ;
     head GETCURRENT,11,"GET-CURRENT",docode,0,getcun-getcuf
 .getcuf push bc
@@ -34,7 +34,7 @@ if WORDSET_SEARCHORDER
 .getcun
         next
 
-;X SET-CURRENT          wid --  set compilation wid
+;X SET-CURRENT      wid --                      Set compilation wordlist ID
 ;   CURRENT ! ;
     head SETCURRENT,11,"SET-CURRENT",docode,0,setcun-setcuf
 .setcuf ld (usr_current),bc
@@ -42,7 +42,7 @@ if WORDSET_SEARCHORDER
 .setcun
         next
 
-;X SEARCH-WORDLIST      caddr u wid -- 0 | xt 1 | xt -1
+;X SEARCH-WORDLIST  a u wid -- 0|xt 1|xt -1     Search wordlist for word
 ;   BEGIN  @ ?DUP
 ;   WHILE  2DUP C@ =                    \ -- caddr u nfa flag
 ;          IF  DUP 1+ 2OVER S= 0=       \ -- caddr u nfa flag

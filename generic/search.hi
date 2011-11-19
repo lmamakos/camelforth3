@@ -26,19 +26,19 @@ if WORDSET_SEARCHORDER
 ; ======================================================================
 
 
-;Z NEXTLIST     -- a-addr       next available wid
+;- NEXTLIST         -- a-addr                   Next available wid
     nohead NEXTLIST,docon
         defw usr_nextlist
 
-;Z SORDER       -- a-addr       search-order specification
+;- SORDER           -- a-addr                   Search-order specification
     nohead SORDER,docon
         defw usr_sorder
 
-;X FORTH-WORDLIST       -- wid  wordlist ID for all FORTH words
+;X FORTH-WORDLIST   -- wid                      Wordlist ID for all FORTH words
     head FORTHWORDLIST,14,"FORTH-WORDLIST",docon,0,0
         defw usr_forth
 
-;X WORDLIST             -- wid  get new wid
+;X WORDLIST         -- wid                      Get new wordlist ID
 ;   NEXTLIST @
 ;   1 CELLS NEXTLIST +!
 ;   0 OVER ! ;
@@ -47,14 +47,14 @@ if WORDSET_SEARCHORDER
         defw ONE,CELLS,NEXTLIST,PLUSSTORE
         defw ZERO,OVER,STORE,EXIT
 
-;X DEFINITIONS          --      set current to first in search order
+;X DEFINITIONS      --                          Set current to first in search order
 ;   SORDER @ IF  SORDER CELL+ @ SET-CURRENT  THEN ;
     head DEFINITIONS,11,"DEFINITIONS",docolon,0,0
         defw SORDER,FETCH,QBRANCH,defs1
         defw SORDER,CELLPLUS,FETCH,SETCURRENT
 .defs1  defw EXIT
 
-;X GET-ORDER            -- widn...wid1 n        get search order
+;X GET-ORDER        -- widn...wid1 n            Get search order
 ;   SORDER @ DUP IF
 ;     1 SWAP DO  SORDER I CELLS + @  -1 +LOOP
 ;     SORDER @
@@ -67,7 +67,7 @@ if WORDSET_SEARCHORDER
         defw SORDER,FETCH
 .getor2 defw EXIT
 
-;X SET-ORDER            widn...wid1 n --        set search order
+;X SET-ORDER        widn...wid1 n --            Set search order
 ;   CASE  -1 OF  FORTH-WORDLIST 1 RECURSE  ENDOF
 ;          0 OF  0 SORDER !  ENDOF
 ;   DUP >R
@@ -94,24 +94,24 @@ if WORDSET_SEARCHORDER
         defw DROP
 .setor7 defw EXIT
 
-;X ONLY         --      set minimum search order
+;X ONLY             --                          Set minimum search order
 ;   -1 SET-ORDER ;
     head ONLY,4,"ONLY",docolon,0,0
         defw MINUSONE,SETORDER,EXIT
 
-;X ALSO         --      duplicate first list in search order
+;X ALSO             --                          Duplicate first list in search order
 ;   GET-ORDER OVER SWAP 1+ SET-ORDER ;
     head ALSO,4,"ALSO",docolon,0,0
         defw GETORDER,OVER,SWOP,ONEPLUS,SETORDER,EXIT
 
-;X PREVIOUS     --      remove first list in search order
+;X PREVIOUS         --                          Remove first list in search order
 ;   GET-ORDER ?DUP IF  NIP 1- SET-ORDER  THEN ;
     head PREVIOUS,8,"PREVIOUS",docolon,0,0
         defw GETORDER,QDUP,QBRANCH,prev1
         defw NIP,ONEMINUS,SETORDER
 .prev1  defw EXIT
 
-;X ORDER        --      display search order and compilation wid
+;X ORDER            --                          Display search order and compilation wid
 ;   GET-ORDER ?DUP
 ;   IF  FOR  CR U.  STEP  THEN
 ;   GET-CURRENT U. ;
@@ -122,7 +122,7 @@ if WORDSET_SEARCHORDER
 .order2 defw GETCURRENT,UDOT,EXIT
 
 
-;Z VOCABULARY   "<spaces>name" --       create new vocabulary
+;Z VOCABULARY       "<spaces>name" --           Create new vocabulary
 ;   NSDS WORDLIST CREATE ,
 ;   DOES> @ >R
 ;         GET-ORDER NIP R> SWAP SET-ORDER ;
@@ -136,7 +136,7 @@ endif ; WORDSET_REGIONS
         defw FETCH,TOR
         defw GETORDER,NIP,RFROM,SWOP,SETORDER,EXIT
 
-;Z FORTH        --      set first list in search order to FORTH-WORDLIST
+;Z FORTH            --                          Set first list in search order to FORTH-WORDLIST
 ;   VOCABULARY FORTH  FORTH-WORDLIST ' FORTH >BODY !
     head FORTH,5,"FORTH",dovoc,0,0
         defw usr_forth

@@ -29,7 +29,7 @@
         defc    cfver=4
 
 
-;X REFILL   -- f
+;X REFILL           -- f                        Refill source from input
 ;   BLK @ IF  1 BLK +!                          ; for block input, use next
 ;             BLK @ BLOCK PAUSE 1024 TRUE
 ;   ELSE
@@ -119,7 +119,7 @@ endif ; WORDSET_FILE
 
 
 
-;X PARSE        char -- c-addr n        parse delimited by char
+;X PARSE            char "ccc<char>" -- a n     Parse input delimited by char
 ;   SOURCE >IN @ /STRING
 ;   2DUP 2>R ROT SCAN
 ;   DUP IF  CHAR-  THEN
@@ -176,7 +176,7 @@ endif ; WORDSET_FILE
         next
 
 
-;C WORD   char -- c-addr   word delim'd by char, skip leading delimiters
+;C WORD             char "ccc<char>" -- c-addr  Parse word delimited by char
 ;   DUP  SOURCE >IN @ /STRING   -- c c adr n
 ;   DUP >R   ROT SKIP           -- c adr' n'
 ;   OVER >R  ROT SCAN           -- adr" n"
@@ -272,7 +272,7 @@ endif ; WORDSET_FILE
         pop bc                  ; TOS=address of string
         next
 
-;Z NFA>CFA   nfa -- cfa    name adr -> code field
+;- NFA>CFA          nfa -- cfa                  Name adr -> code field
 ;   COUNT 7F AND + 1+ ;       mask off 'smudge' bit
     nohead NFATOCFA,docode
         ld a,(bc)
@@ -286,9 +286,7 @@ endif ; WORDSET_FILE
         next
 
 
-;C FIND   c-addr -- c-addr 0   if not found
-;C                  xt  1      if immediate
-;C                  xt -1      if "normal"
+;C FIND             addr -- addr 0|xt 1|xt -1   Find word in dictionary; 1=immediate, -1=normal, 0=not found
 ;
 ; (If WORDSET_SEARCHORDER defined):
 ;   FALSE SORDER @ ?DUP         \ -- caddr 0 flag
@@ -368,7 +366,7 @@ else ; WORDSET_SEARCHORDER
 endif ; WORDSET_SEARCHORDER
 
 
-;C LITERAL  x --        append numeric literal
+;C LITERAL          x --                        Compile numeric literal into definition
 ;   STATE C@ IF ,LIT THEN ; IMMEDIATE
 ; This tests STATE so that it can also be used
 ; interpretively.  (ANSI doesn't require this.)
@@ -379,7 +377,7 @@ endif ; WORDSET_SEARCHORDER
         ; continue straight into ,LIT
 
 ; NOTE: ,LIT must be headerless code and follow on directly from LITERAL!!
-;Z ,LIT         x --    compile numeric literal into colon definition
+;- ,LIT         x --    compile numeric literal into colon definition
 ;   FAST?
 ;   IF  $01C5           ; push bc / ld bc,
 ;   ELSE  ['] LIT
@@ -418,8 +416,7 @@ endif ; WORDSET_FASTCODE
         pop bc                          ; get new TOS
         next
 
-;C >NUMBER  ud adr u -- ud' adr' u'
-;C                      convert string to number
+;C >NUMBER          ud a u -- ud' a' u'         Convert string to number
 ;   BEGIN
 ;   DUP WHILE
 ;       OVER C@ DIGIT?
@@ -529,8 +526,7 @@ endif ; WORDSET_FASTCODE
         push hl                 ; restack address
         next
 
-;Z INTERPRET    i*x -- j*x
-;Z                      interpret given buffer
+;- INTERPRET        i*x -- j*x                  Interpret given buffer
 ; This is a common factor of EVALUATE and QUIT.
 ; ref. dpANS-6, 3.4 The Forth Text Interpreter
 ;   0 >IN !

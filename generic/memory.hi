@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C MOVE    addr1 addr2 u --     smart move
+;C MOVE             addr1 addr2 u --            Smart move
 ;             VERSION FOR 1 ADDRESS UNIT = 1 CHAR
 ;  >R 2DUP SWAP DUP R@ +     -- ... dst src src+n
 ;  WITHIN IF  R> CMOVE>        src <= dst < src+n
@@ -37,13 +37,13 @@
 .MOVE2  defw EXIT
 
 
-;X ERASE        caddr u --
+;X ERASE            caddr u --                  Zero memory
 ;   0 FILL ;
     head ERASE,5,"ERASE",docolon,0,0
         defw ZERO,FILL,EXIT
 
 
-;X -TRAILING    caddr u1 -- caddr u2    Remove trailing blanks
+;X -TRAILING        caddr u1 -- caddr u2        Remove trailing blanks
 ;   BEGIN  2DUP 1- CHARS + C@ BL =  OVER 0<> AND
 ;   WHILE  1-  REPEAT ;
     head MINUSTRAILING,9,"-TRAILING",docolon,0,0

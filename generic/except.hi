@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;X CATCH     i*x xt -- j*x 0 | i*x n
+;X CATCH            i*x xt -- j*x 0 | i*x n     Execute word, catching errors
 ;   SP@ >R  LP @ >R  HANDLER @ >R
 ;   RP@ HANDLER !
 ;   EXECUTE
@@ -37,7 +37,7 @@
         defw RFROM,HANDLER,STORE,TWORFROM,TWODROP
         defw ZERO,EXIT
 
-;X THROW     k*x n -- k*x | i*x n
+;X THROW            k*x n -- k*x | i*x n        Throw exception
 ;   ?DUP IF  HANDLER @ RP!  R> HANDLER !
 ;            R> LP !
 ;            R> SWAP >R
@@ -52,12 +52,12 @@
 .THROW2 defw EXIT
 
 
-;C ABORT    i*x --   R: j*x --   As per EXCEPTION EXT
+;C ABORT            i*x --   R: j*x --          Throw exception -1
 ;   -1 THROW ;
     head ABORT,5,"ABORT",docolon,0,0
         defw MINUSONE,THROW     ; THROW never returns
 
-;Z ?ABORT   f c-addr u --      abort & print msg
+;- ?ABORT           f c-addr u --               Conditionally abort & print message
 ;   ABORT"S 2! IF  -2 THROW  THEN ;
     nohead QABORT,docolon
         defw ABORTQS,TWOSTORE
@@ -65,8 +65,7 @@
         defw LIT,-2,THROW
 .QABO2  defw EXIT
 
-;C ABORT"  i*x 0  -- i*x   R: j*x -- j*x  x1=0
-;C         i*x x1 --       R: j*x --      x1<>0
+;C ABORT"           "ccc<qte>" i*x x1 -- | i*x  Conditionally abort & print message
 ;   POSTPONE S" POSTPONE ?ABORT ; IMMEDIATE
     head ABORTQUOTE,6,"ABORT"&$22,docolon,1,0
         defw SQUOTE

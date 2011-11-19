@@ -26,7 +26,7 @@ if WORDSET_STRING
 ; ======================================================================
 
 
-;X /STRING  a u n -- a+n u-n   trim string
+;X /STRING          a u n -- a+n u-n            Trim string
 ;   ROT OVER + ROT ROT - ;
     head SLASHSTRING,7,"/STRING",docode,0,slstrn-slstrf
 .slstrf pop hl
@@ -40,7 +40,7 @@ if WORDSET_STRING
 .slstrn
         next
 
-;X SEARCH       caddr1 u1 caddr2 u2 -- caddr3 u3 flag   substring search
+;X SEARCH           a1 u1 a2 u2 -- a3 u3 flag   Search string for substring
     head SEARCH,6,"SEARCH",docode,0,0
         pop hl          ; HL/BC=substring
         ld a,b

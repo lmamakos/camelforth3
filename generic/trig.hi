@@ -26,7 +26,7 @@ if WORDSET_TRIG
 ; ======================================================================
 
 
-;Z sines        -- a-addr       table of sines (hidden)
+;- sines            -- a-addr                   Table of sines (hidden)
 ;   CREATE sines .. , .... ;
     nohead sines,docreate
         defw 0000,0175,0349,0523,0698,0872,1045
@@ -43,7 +43,7 @@ if WORDSET_TRIG
         defw 9744,9781,9816,9848,9877,9903,9926
         defw 9956,9962,9976,9986,9994,9998,10000
 
-;Z SIN          angle -- sin*10000
+;Z SIN              angle -- sin*10000          Sine
 ;   ABS 90 /MOD
 ;   TUCK 1 AND IF  90 SWAP -  THEN
 ;   CELLS sines + @
@@ -57,17 +57,17 @@ if WORDSET_TRIG
         defw NEGATE
 .sin2   defw EXIT
 
-;Z COS          angle -- cos*10000
+;Z COS              angle -- cos*10000          Cosine
 ;   90 + SIN ;
     head COS,3,"COS",docolon,0,0
         defw LIT,90,PLUS,SIN,EXIT
 
-;Z SIN*         n angle -- n*sin(angle)
+;Z SIN*             n angle -- n*sin(angle)     Scaled sine
 ;   SIN 10000 */ ;
     head SINSTAR,4,"SIN*",docolon,0,0
         defw SIN,LIT,10000,STARSLASH,EXIT
 
-;Z COS*         n angle -- n*cos(angle)
+;Z COS*             n angle -- n*cos(angle)     Scaled cosine
 ;   COS 10000 */ ;
     head COSSTAR,4,"COS*",docolon,0,0
         defw COS,LIT,10000,STARSLASH,EXIT

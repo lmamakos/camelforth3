@@ -26,7 +26,7 @@ if WORDSET_RANDOM
 ; ======================================================================
 
 
-;Z RND  u1 -- u2        get random number between 0 and u1-1
+;Z RND              u1 -- u2                    Get random number between 0 and u1-1
 ;   1029 4165 usr_seed @ UD*
 ;   NIP 1+ DUP usr_seed !
 ;   SWAP UM* NIP ;

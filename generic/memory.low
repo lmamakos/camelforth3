@@ -24,12 +24,12 @@
 ; ======================================================================
 
 
-;Z !DEST   dest adrs --    change a branch dest'n
+;- !DEST   dest adrs --    change a branch dest'n
 ; Changes the destination address found at 'adrs'
 ; to the given 'dest'.  On the Z80 this is '!'
 ; ...other CPUs may need relative addressing.
 
-;C !        x a-addr --   store cell in memory
+;C !                x a-addr --                 Store cell in memory
     head STORE,1,"!",docode,0,storen-storef
 .STOREDEST
 .storef ld h,b          ; address in hl
@@ -42,7 +42,7 @@
 .storen
         next
 
-;C C!      char c-addr --    store char in memory
+;C C!               char c-addr --              Store char in memory
     head CSTORE,2,"C!",docode,0,cstorn-cstorf
 .cstorf ld h,b          ; address in hl
         ld l,c
@@ -52,7 +52,7 @@
 .cstorn
         next
 
-;C @       a-addr -- x   fetch cell from memory
+;C @                a-addr -- x                 Fetch cell from memory
     head FETCH,1,"@",docode,0,fetchn-fetchf
 .fetchf ld h,b          ; address in hl
         ld l,c
@@ -62,7 +62,7 @@
 .fetchn
         next
 
-;C C@     c-addr -- char   fetch char from memory
+;C C@               c-addr -- char              Fetch char from memory
     head CFETCH,2,"C@",docode,0,cfetcn-cfetcf
 .cfetcf ld a,(bc)
         ld c,a
@@ -70,7 +70,7 @@
 .cfetcn
         next
 
-;Z PC!     char c-addr --    output char to port
+;Z PC!              char c-addr --              Output char to port
     head PCSTORE,3,"PC!",docode,0,pcston-pcstof
 .pcstof pop hl          ; char in L
         out (c),l       ; to port (BC)
@@ -78,7 +78,7 @@
 .pcston
         next
 
-;Z PC@     c-addr -- char   input char from port
+;Z PC@              c-addr -- char              Input char from port
     head PCFETCH,3,"PC@",docode,0,pcfetn-pcfetf
 .pcfetf in c,(c)        ; read port (BC) to C
         ld b,0
@@ -86,7 +86,7 @@
         next
 
 
-;C +!     n/u a-addr --       add cell to memory
+;C +!               n/u a-addr --               Add cell to memory
     head PLUSSTORE,2,"+!",docode,0,plstn-plstf
 .plstf  pop hl
         ld a,(bc)       ; low byte
@@ -100,7 +100,7 @@
 .plstn
         next
 
-;C 2@    a-addr -- x1 x2    fetch 2 cells
+;C 2@               a-addr -- x1 x2             Fetch 2 cells
 ;   DUP CELL+ @ SWAP @ ;
 ;   the lower address will appear on top of stack
     head TWOFETCH,2,"2@",docode,0,twoftn-twoftf
@@ -118,7 +118,7 @@
 .twoftn
         next
 
-;C 2!    x1 x2 a-addr --    store 2 cells
+;C 2!               x1 x2 a-addr --             Store 2 cells
 ;   SWAP OVER ! CELL+ ! ;
 ;   the top of stack is stored at the lower adrs
     head TWOSTORE,2,"2!",docode,0,twostn-twostf
@@ -137,7 +137,7 @@
 .twostn
         next
 
-;C FILL   c-addr u char --  fill memory with char
+;C FILL             c-addr u char --            Fill memory with char
     head FILL,4,"FILL",docode,0,filln-fillf
 .fillf  ld a,c          ; character in a
         exx             ; use alt. register set
@@ -159,7 +159,7 @@
 .filln
         next
 
-;X CMOVE   c-addr1 c-addr2 u --  move from bottom
+;X CMOVE            c-addr1 c-addr2 u --        Move from bottom
 ; as defined in the ANSI optional String word set
 ; On byte machines, CMOVE and CMOVE> are logical
 ; factors of MOVE.  They are easy to implement on
@@ -179,7 +179,7 @@
 .cmoven
         next
 
-;X CMOVE>  c-addr1 c-addr2 u --  move from top
+;X CMOVE>           c-addr1 c-addr2 u --        Move from top
 ; as defined in the ANSI optional String word set
     head CMOVEUP,6,"CMOVE>",docode,0,cmovun-cmovuf
 .cmovuf push bc
@@ -202,8 +202,7 @@
         next
 
 
-;Z SCAN    c-addr u c -- c-addr' u'
-;Z                      find matching char
+;Z SCAN             c-addr u c -- c-addr' u'    Find matching char
 ;  If scanning for BLs, all control characters match too
     head SCAN,4,"SCAN",docode,0,0
         ld a,c      ; scan character
@@ -237,8 +236,7 @@
         jr scandone
 
 
-;Z S=    c-addr1 c-addr2 u -- n   string compare
-;Z             n<0: s1<s2, n=0: s1=s2, n>0: s1>s2
+;Z S=               c-addr1 c-addr2 u -- n      String compare: n<0: s1<s2, n=0: s1=s2, n>0: s1>s2
     head SEQUAL,2,"S=",docode,0,0
         push bc
         exx
@@ -269,7 +267,7 @@
         next
 
 
-;Z >UPPER       c-addr u --     Convert string to uppercase
+;Z >UPPER           c-addr u --                 Convert string to uppercase
      head TOUPPER,6,">UPPER",docode,0,tupprn-tupprf
 .tupprf pop hl          ; HL=address, BC=count
 .tupp0  ld a,b
@@ -289,7 +287,7 @@
 .tupprn
         next
 
-;Z >LOWER       c-addr u --     Convert string to lowercase
+;Z >LOWER           c-addr u --                 Convert string to lowercase
      head TOLOWER,6,">LOWER",docode,0,tlowrn-tlowrf
 .tlowrf pop hl          ; HL=address, BC=count
 .tlow0  ld a,b
@@ -310,7 +308,7 @@
         next
 
 
-;C COUNT   c-addr1 -- c-addr2 u  counted->adr/len
+;C COUNT            c-addr1 -- c-addr2 u        Counted string->addr/len
 ;   DUP CHAR+ SWAP C@ ;
     head COUNT,5,"COUNT",docode,0,counn-counf
 .counf  ld a,(bc)

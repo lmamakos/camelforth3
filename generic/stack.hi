@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;C DEPTH    -- +n        number of items on stack
+;C DEPTH            -- +n                       Number of items on stack
 ;   SP@ S0 SWAP - 2/ ;   16-BIT VERSION!
     head DEPTH,5,"DEPTH",docolon,0,0
         defw SPFETCH,S0,SWOP,MINUS,TWOSLASH,EXIT

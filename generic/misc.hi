@@ -24,12 +24,12 @@
 ; ======================================================================
 
 
-;Z (COLD)       --      cold start
+;Z (COLD)           defer: --                   Cold start action
 ;   DEFER (COLD)
     head BRCOLD,6,"(COLD)",dodefer,0,0
         defw usr_cold
 
-;Z COLD     --      cold start Forth system
+;Z COLD             --                          Cold start Forth system
 ;   R0 RP! TERMINAL UP!
 ;   U0 userend-userst ERASE EMPTY-BUFFERS
 ;   UINIT U0 #INIT CMOVE                        init user area
@@ -51,7 +51,7 @@ endif ; WORDSET_MULTI
         defw BRCOLD,COLD
 
 
-;Z ENVVAR i*x n "name" --  Create new environment variable
+;Z ENVVAR           i*x n "<spaces>name" --     Create new environment variable
 ;   BL WORD DUP C@ 1+ CHARS ALLOT
 ;   ALIGN E0 DUP @ , ! DUP ,
 ;   FOR , STEP ;
@@ -62,8 +62,7 @@ endif ; WORDSET_MULTI
 .ENVV2  defw COMMA,BRSTEP,ENVV2,EXIT
 
 
-;C ENVIRONMENT?  c-addr u -- false   system query
-;                         -- i*x true
+;C ENVIRONMENT?     c-addr u -- false|i*x true  System environment query
 ;   E0
 ;   BEGIN
 ;     @ DUP >R

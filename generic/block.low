@@ -26,7 +26,7 @@ if WORDSET_BLOCK
 ; ======================================================================
 
 
-;X EMPTY-BUFFERS
+;X EMPTY-BUFFERS    --                          Unassign all buffers
 ;   'BUFFER @ ?DUP
 ;   IF  0 SWAP  4 FOR  2DUP C! SWAP 1+ SWAP 1+  STEP  NIP
 ;       8 ERASE
@@ -50,7 +50,7 @@ if WORDSET_BLOCK
         next
 
 
-;Z SAVEBUF      n --                    Save block in buffer n if necessary
+;- SAVEBUF          n --                        Save block in buffer n if necessary
     nohead SAVEBUF,docode
         ld hl,(usr_tickbuffer)
         ld a,c
@@ -82,7 +82,7 @@ if WORDSET_BLOCK
 .svbuf2 pop bc                          ; new TOS
         next
 
-;Z BLOCKS?                              THROW an exception if no blocks
+;- BLOCKS?                                      THROW an exception if no blocks
 ;   'BUFFER @ 0=
 ;   IF  -35 THROW  THEN ;
     nohead BLOCKSQ,docode
@@ -93,7 +93,7 @@ if WORDSET_BLOCK
 .thro35 ld bc,-35
         jp THROW                        ; else -35 THROW
 
-;Z FINDBUF      u -- caddr flag         Find buffer for block: TRUE if loaded
+;- FINDBUF          u -- caddr flag             Find buffer for block: TRUE if loaded
 ;                                       Updates MRU list. Does BLOCKS? itself
     nohead FINDBUF,docode
         push bc
@@ -186,7 +186,7 @@ if WORDSET_BLOCK
         jr nz,setmr3                    ; generate buffer address
         ret
 
-;X UPDATE
+;X UPDATE           --                          Mark block buffer as updated
 ;   BLOCKS?
 ;   'BUFFER @ DUP C@ 2* + 4 +
 ;   DUP @ 32768 OR SWAP ! ;  

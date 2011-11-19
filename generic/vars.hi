@@ -24,62 +24,62 @@
 ; ======================================================================
 
 
-;X TIB     -- a-addr     Terminal Input Buffer
+;X TIB              -- a-addr                   Terminal Input Buffer
     head TIB,3,"TIB",docon,0,0
         defw usr_tib
 
-;X TRUE    -- true      True flag
+;X TRUE             -- true                     True flag
 ;  -1 CONSTANT TRUE
     head TRUE,4,"TRUE",docon,0,0
         defw -1
 
-;X FALSE   -- false     False flag
+;X FALSE            -- false                    False flag
 ;   0 CONSTANT FALSE
     head FALSE,5,"FALSE",docon,0,0
         defw 0
 
-;Z U0      -- a-addr       current user area adrs
+;Z U0               -- a-addr                   Current user area address
 ;  0 USER U0
     head U0,2,"U0",docon,0,0
         defw userst
 
-;C >IN     -- a-addr        holds offset into TIB
+;C >IN              -- a-addr                   Holds offset into TIB
     head TOIN,3,">IN",docon,0,0
         defw usr_in
 
-;C STATE   -- a-addr       holds compiler state
+;C STATE            -- a-addr                   Holds compiler state
 ;  This holds 0 in interpret mode and -1 in compile mode
 ;  In compile mode, the usr_fastcomp variable determines whether fast compilation
 ;  is on.
     head STATE,5,"STATE",docon,0,0
         defw usr_state
 
-;Z INACC?   -- c-addr       byte variable, holds one if ACCEPT executing
+;Z INACC?           -- c-addr                   Byte var, holds 1 if ACCEPT executing
    head INACCEPT,6,"INACC?",docon,0,0
         defw usr_inaccept
 
-;Z 'SOURCE  -- a-addr      two cells: len, adrs
+;- 'SOURCE          -- a-addr                   Two cells: len, adrs
      nohead TICKSOURCE,docon
         defw usr_source
 
-;Z LATEST    -- a-addr     last word in dict.
+;Z LATEST           -- a-addr                   Holds last word in dictionary
     head LATEST,6,"LATEST",docon,0,0
         defw usr_latest
 
-;Z 'SOURCE-ID  -- a-addr
+;- 'SOURCE-ID       -- a-addr
     nohead TICKSOURCEID,docon
         defw usr_srcid
 
-;X PAD       -- a-addr    user PAD buffer
+;X PAD              -- a-addr                   User PAD buffer
 ;                         = end of hold area!
     head PAD,3,"PAD",docon,0,0
         defw usr_pad
 
-;Z PENDING-CHAR  -- addr    User variable holding a pending key character
+;- PENDING-CHAR     -- addr                     User variable holding a pending key character
     nohead PENDINGCHAR,docon
         defw usr_pending
 
-;Z #INIT    -- n    #bytes of user area init data
+;Z #INIT            -- n                        Size of user area init data
     head NINIT,5,"#INIT",docon,0,0
         defw usr_initsize
 
