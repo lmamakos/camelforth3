@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;Z SETMODE     x --    sets video mode ($02/$03/$81/$82 + $0100 if screen 1)
+;Z SETMODE          x --                        Set video mode ($02/$03/$81/$82 + $0100 if screen 1)
     head SETMODE,7,"SETMODE",docode,0,0
         push    iy
         push    ix
@@ -41,7 +41,7 @@ endif ; SPRINTER_GRAPHICS
         pop     bc
         next
 
-;Z GETMODE      -- x    gets video mode (as above)
+;Z GETMODE          -- x                        Get video mode ($02/$03/$81/$82 + $0100 if screen 1)
     head GETMODE,7,"GETMODE",docode,0,0
         push    bc
         push    iy
@@ -55,7 +55,7 @@ endif ; SPRINTER_GRAPHICS
         pop     iy
         next
 
-;Z SCREEN       x --    sets active screen (0/1)
+;Z SCREEN           x --                        Set active screen (0/1)
     head SCREEN,6,"SCREEN",docode,0,0
         push    iy
         push    ix
@@ -69,7 +69,7 @@ endif ; SPRINTER_GRAPHICS
         pop     bc
         next
 
-;Z WINDOW   id --       sets active window
+;Z WINDOW           id --                       Set active window
     head WINDOW,6,"WINDOW",docode,0,0
         ld      a,c
         and     7
@@ -89,7 +89,7 @@ endif ; SPRINTER_GRAPHICS
         pop     bc
         next
 
-;Z WINDOW?  -- w h id   gets active window details
+;Z WINDOW?          -- w h id                   Get active window details
     head WINDOWQ,7,"WINDOW?",docode,0,0
         push    bc
         push    iy
@@ -122,7 +122,7 @@ endif ; SPRINTER_GRAPHICS
         ld      b,0             ; BC=id
         next
 
-;Z ATTRIB       x --    sets attribute for current window
+;Z ATTRIB           x --                        Set attribute for current window
     head ATTRIB,6,"ATTRIB",docode,0,0
         push    bc
         ld      l,(iy+usr_activewin)
@@ -144,7 +144,7 @@ endif ; SPRINTER_GRAPHICS
 .attr2  pop     bc              ; get new TOS
         next
                 
-;Z DEFWINDOW    x y w h --   defines current window without clearing it
+;Z DEFWINDOW        x y w h --                  Define current window without clearing it
     head DEFWINDOW,9,"DEFWINDOW",docode,0,0
         ld      a,c
         exx
@@ -189,11 +189,11 @@ endif ; SPRINTER_GRAPHICS
         pop     iy              ; restore IY
         jr      attr3           ; set current attribs (for graphics)
 
-;Z OPENWINDOW    x y w h --   defines current window and clears it
+;Z OPENWINDOW       x y w h --                  Define current window and clears it
     head OPENWINDOW,10,"OPENWINDOW",docolon,0,0
         defw    DEFWINDOW,PAGE,EXIT
 
-;Z TITLEBAR     x --    display title bar "x" wide
+;Z TITLEBAR         x --                        Display title bar "x" wide
 ;   ?DUP IF  FOR  196 EMIT  STEP  THEN ;
    nohead TITLEBAR,docolon
         defw    QDUP,QBRANCH,tbar2
@@ -201,7 +201,7 @@ endif ; SPRINTER_GRAPHICS
 .tbar1  defw    LIT,196,EMIT,BRSTEP,tbar1
 .tbar2  defw    EXIT
 
-;Z OPENTITLED   x y w h c u --  defines current window with title bar
+;Z OPENTITLED       x y w h c u --              Define current window with title bar
 ;   2>R 2OVER 2OVER OPENWINDOW          open window and clear it
 ;   OVER 2R> ROT OVER - 2 -             number of '-'s to output in total
 ;   218 EMIT DUP 2/ TITLEBAR >R         output left-hand bar
@@ -217,7 +217,7 @@ endif ; SPRINTER_GRAPHICS
         defw    ROT,ONEPLUS,ROT,ROT,ONEMINUS,OPENWINDOW
         defw    EXIT
 
-;Z OPENPOPUP    x y w h c u --  defines boxed window with title bar
+;Z OPENPOPUP        x y w h c u --              Define boxed window with title bar
 ;   2>R 2OVER 2OVER 2R> OPENTITLED      open titled window
 ;   DUP 2 - 1 MAX                       number of middle lines
 ;   FOR  179 EMIT OVER 2 - SPACES 179 EMIT  STEP

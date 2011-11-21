@@ -38,15 +38,15 @@ if WORDSET_FACILITY
 ; below.
 
 
-;X EMIT?   -- f    test if output device ready
+;X EMIT?            -- f                        Test if output device ready
     head EMITQUERY,5,"EMIT?",docon,0,0
         defw -1         ; always true
 
-;X PAGE         start new page of output
+;X PAGE             --                          Start new page of output
     head PAGE,4,"PAGE",docolon,0,0
         defw LIT,12,EMIT,EXIT
 
-;X AT-XY   x y --    move cursor to (x,y)
+;X AT-XY            x y --                      Move cursor to (x,y)
     head ATXY,5,"AT-XY",docode,0,0
         ld      a,c     ; A=y
         pop     bc      ; BC=x
@@ -62,7 +62,7 @@ if WORDSET_FACILITY
         pop     bc
         next
         
-;X EKEY?     -- f    return true if event waiting
+;X EKEY?            -- f                        Test if event waiting
     head EKEYQUERY,5,"EKEY?",docode,0,ekeyqn-ekeyqf
 .ekeyqf push    bc      ; move TOS to 2OS
         push    de
@@ -79,7 +79,7 @@ if WORDSET_FACILITY
 .ekeyqn
         next
 
-;X KEY?  -- f    return true if char waiting
+;X KEY?             -- f                        Test if char waiting
 ;   PENDING-CHAR @ 0< IF  BEGIN  EKEY?  WHILE  EKEY EKEY>CHAR
 ;   IF  PENDING-CHAR ! TRUE EXIT  THEN  (KEY)  REPEAT
 ;   FALSE EXIT  THEN  TRUE ;
@@ -91,7 +91,7 @@ if WORDSET_FACILITY
 .KEYQY4 defw FALSE,EXIT
 .KEYQY5 defw TRUE,EXIT
 
-;X MS     u --          wait at least u milliseconds
+;X MS               u --                        Wait at least u milliseconds
     head MS,2,"MS",docolon,0,0
 if WORDSET_MULTI
         defw PAUSE      ; allow other tasks to run
@@ -122,7 +122,7 @@ endif
 .endMS  pop bc          ; get new TOS
         jp EXIT
 
-;X TIME&DATE ( -- s m h d m y )          get current time & date
+;X TIME&DATE        -- s m h d m y              Get current time & date
     head TIMEANDDATE,9,"TIME&DATE",docode,0,0
         push    bc
         push    de

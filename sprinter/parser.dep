@@ -29,7 +29,7 @@
 ; any underlying operating system. If this is not relevant for your
 ; system, just comment out or delete the definition below.
 
-;X BYE     i*x --    exit application
+;X BYE              i*x --                      Exit application
     head BYE,3,"BYE",docolon,0,0
         defw    CRR,SPACE
         defw    bye2
@@ -65,11 +65,11 @@
 ; Sprinter-specific words, to use the command-line tail
 ; ======================================================================
 
-;Z CMDLINE      -- a    return address of command-line tail
+;Z CMDLINE          -- a                        Get address of command-line tail
     head CMDLINE,7,"CMDLINE",docon,0,0
         defw    usr_cmdline
 
-;Z CMDCAMEL     --      cold start, interpreting command-line tail first
+;Z CMDCAMEL         --                          Cold start, interpreting command-line tail first
 ;   ." Sprinter CamelForth vX.YZ" CR
 ;   CMDLINE COUNT ['] EVALUATE CATCH
 ;   IF  CR ." Bad command line" 2DROP  THEN
@@ -95,7 +95,7 @@
 .exeheadercopy
         include "exehead.frg"
 
-;Z SAVE-EXE     c u --       save system as executable
+;Z SAVE-EXE         c u --                      Save system as executable
 ;   U0 UINIT #INIT CMOVE
 ;   $4000 HERE OVER - DUP exeimagesize !
 ;   2SWAP W/O CREATE-FILE THROW >R

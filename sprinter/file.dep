@@ -52,22 +52,22 @@ if WORDSET_FILE
 ;       (on most systems this does nothing).
 ; ======================================================================
 
-;X R/O               -- fam
+;X R/O              -- fam                      Read-only file access method
 ;   1 CONSTANT R/O
     head RSLASHO,3,"R/O",docon,0,0
         defw 1
 
-;X W/O               -- fam
+;X W/O              -- fam                      Write-only file access method
 ;   2 CONSTANT W/O
     head WSLASHO,3,"W/O",docon,0,0
         defw 2
 
-;X R/W               -- fam
+;X R/W              -- fam                      Read/write file access method
 ;   3 CONSTANT R/W
     head RSLASHW,3,"R/W",docon,0,0
         defw 0
 
-;X BIN          fam1 -- fam2
+;X BIN              fam1 -- fam2                Modify file access method for binary files
 ;   ;
     head BIN,3,"BIN",docolon,1,0
         defw EXIT
@@ -80,7 +80,7 @@ if WORDSET_FILE
 ;   CREATE-FILE should create an empty file if it doesn't already exist.
 ; ======================================================================
 
-;X CREATE-FILE  caddr u fam -- fileid ior
+;X CREATE-FILE      caddr u fam -- fileid ior   Create new file
 ; If file exists, erases it before creating a new one
 ; Don't really know whether to use CREATE or CREATE_NEW_FILE
 ; or what the attributes are for
@@ -94,7 +94,7 @@ if WORDSET_FILE
         ld      c,DSS_CREATE
         jr      openf3  ; rest is same as for open file
 
-;X OPEN-FILE    caddr u fam -- fileid ior
+;X OPEN-FILE        caddr u fam -- fileid ior   Open existing file
 ; If file doesn't exist gives error, else opens it
     head OPENFILE,9,"OPEN-FILE",docolon,0,0
         defw ROT,ROT,STRTONUL,openf2
@@ -120,7 +120,7 @@ if WORDSET_FILE
 ;   Deletes the specified file
 ; ======================================================================
 
-;X DELETE-FILE  caddr u -- ior
+;X DELETE-FILE      caddr u -- ior              Delete file
     head DELETEFILE,11,"DELETE-FILE",docolon,0,0
         defw STRTONUL,dfile2
 .dfile2 push    ix
@@ -145,7 +145,7 @@ if WORDSET_FILE
 ;       ior=0, u2=0     end-of-file already reached
 ; ======================================================================
 
-;X READ-FILE    caddr u1 fileid -- u2 ior
+;X READ-FILE        caddr u1 fileid -- u2 ior   Read data from file
     head READFILE,9,"READ-FILE",docode,0,0
         ld      a,c     ; A=fileid
         pop     bc      ; BC=bytes to read
@@ -170,7 +170,7 @@ if WORDSET_FILE
         call    setior  ; set ior value
         jr      doneread
 
-;X WRITE-FILE   caddr u1 fileid -- ior
+;X WRITE-FILE       caddr u1 fileid -- ior      Write data to file
     head WRITEFILE,10,"WRITE-FILE",docode,0,0
         ld      a,c     ; A=fileid
         pop     bc      ; BC=bytes to write
@@ -214,7 +214,7 @@ if WORDSET_FILE
 ;   It accepts either CR or LF as the line terminator.
 ; ======================================================================
 
-;X READ-LINE    caddr u1 fileid -- u2 flag ior
+;X READ-LINE        caddr u1 fileid -- u2 f ior Read line from file
     head READLINE,9,"READ-LINE",docode,0,0
         ld      a,c     ; A=fileid
         pop     bc      ; BC=bytes to read
@@ -290,7 +290,7 @@ if WORDSET_FILE
         ld      hl,0    ; flag=false
         jr      rline7
 
-;X WRITE-LINE   caddr u1 fileid -- ior
+;X WRITE-LINE       caddr u1 fileid -- ior      Write line to file
 ;   DUP >R WRITE-FILE
 ;   ?DUP 0= IF  addressoflineterm lenoflineterm R@ WRITE-FILE  THEN
 ;   R> DROP ; 
@@ -309,7 +309,7 @@ if WORDSET_FILE
 ;   Closes the file specified
 ; ======================================================================
 
-;X CLOSE-FILE   fileid -- ior
+;X CLOSE-FILE       fileid -- ior               Close file
     head CLOSEFILE,10,"CLOSE-FILE",docode,0,0
         push    de      ; save registers
         push    ix
@@ -330,7 +330,7 @@ if WORDSET_FILE
 ;   number.
 ; ======================================================================
 
-;X FILE-POSITION        fileid -- ud ior
+;X FILE-POSITION    fileid -- ud ior            Get file position
     head FILEPOSITION,13,"FILE-POSITION",docode,0,0
         ld      a,c     ; A=fileid
         push    ix      ; save registers
@@ -354,7 +354,7 @@ if WORDSET_FILE
 ; The only error we should get is file not found, so just use the one
 ; returned by REPOSITION-FILE.
 
-;X FILE-SIZE    fileid -- ud ior
+;X FILE-SIZE        fileid -- ud ior            Get file size
     head FILESIZE,9,"FILE-SIZE",docolon,0,0
         defw DUP,TOR,FILEPOSITION,DROP
         defw RFETCH,fsize2
@@ -382,7 +382,7 @@ if WORDSET_FILE
 ;   value (on the Sprinter we cannot resize at all).
 ; ======================================================================
 
-;X REPOSITION-FILE      ud fileid -- ior
+;X REPOSITION-FILE  ud fileid -- ior            Set file position
     head REPOSITIONFILE,15,"REPOSITION-FILE",docode,0,0
         ld      a,c     ; A=fileid
         pop     hl
@@ -398,7 +398,7 @@ if WORDSET_FILE
         call    setior  ; set ior value
         next
 
-;X RESIZE-FILE          ud fileid -- ior
+;X RESIZE-FILE      ud fileid -- ior            Change file size
 ;   DROP 2DROP -(256+14) ;      ; "invalid operation" error
     head RESIZEFILE,11,"RESIZE-FILE",docolon,0,0
         defw DROP,TWODROP,LIT,-270,EXIT
@@ -415,7 +415,7 @@ if WORDSET_FILE
 ; RENAME-FILE renames a file
 ; ======================================================================
 
-;X FILE-STATUS          caddr u -- x ior
+;X FILE-STATUS      caddr u -- x ior            Get file status
     head FILESTATUS,11,"FILE-STATUS",docolon,0,0
         defw STRTONUL,fstat2
 .fstat2 push    ix
@@ -433,12 +433,12 @@ if WORDSET_FILE
         call    setior
         jp      EXIT
 
-;X FLUSH-FILE           fileid -- ior
+;X FLUSH-FILE       fileid -- ior               Flush data to file
 ;   FILE-POSITION >R 2DROP R> ;         just checks fileid is valid
     head FLUSHFILE,10,"FLUSH-FILE",docolon,0,0
         defw FILEPOSITION,TOR,TWODROP,RFROM,EXIT
 
-;X RENAME-FILE          caddr1 u1 caddr2 u2 -- ior
+;X RENAME-FILE      caddr1 u1 caddr2 u2 -- ior  Rename file
 ;   127 MIN S>0 DUP 128 + 128 CMOVE
 ;   127 MIN S>0 <<code>> ;
     head RENAMEFILE,11,"RENAME-FILE",docolon,0,0

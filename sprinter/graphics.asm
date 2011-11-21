@@ -76,7 +76,7 @@ defvars $c100 {
 ; CamelForth's stack is always in segment 2, so stack access doesn't matter.
 
 
-;Z GFILL        x y w h a --    fill graphics rectangle (assumes 320x256)
+;- GFILL            x y w h a --                Fill graphics rectangle (assumes 320x256)
 .grph_gfill_entry
         in      a,(seg1)
         ld      h,a     ; H=original seg1
@@ -230,7 +230,7 @@ defvars $c100 {
         jp      gfillend
 
 
-;Z GBLT         x y w h x2 y2 --        blt rectangle (assumes 320x256)
+;- GBLT             x y w h x2 y2 --            Blt rectangle (assumes 320x256)
 .grph_gblt_entry
         ld      l,c     ; L=y2
         in      a,(seg1)
@@ -339,7 +339,7 @@ defvars $c100 {
         jr      gbltend
 
 
-;Z GPUT         x y w h addr --        download rectangle (assumes 320x256)
+;- GPUT             x y w h addr --             Download rectangle (assumes 320x256)
 .grph_gput_entry
         in      a,(seg1)
         ld      h,a     ; H=original seg1
@@ -463,7 +463,7 @@ defvars $c100 {
         jr      gputend
 
 
-;Z GGET         x y w h addr --        upload rectangle (assumes 320x256)
+;- GGET             x y w h addr --             Upload rectangle (assumes 320x256)
 .grph_gget_entry
         ld      a,(iy+usr_gmode)
         and     3               ; get ROP mode
@@ -540,7 +540,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GFLOOD       x y --                  Flood fill
+;- GFLOOD           x y --                      Flood fill
 .grph_gflood_entry
         ld      a,(iy+usr_gmode)
         and     3               ; get ROP mode
@@ -721,7 +721,7 @@ defvars $c100 {
         ret
 
 
-;Z SETFONT      addr width type --      Download font as current font
+;- SETFONT          addr width type --          Download font as current font
 ;  "width" is now taken to be fixed width value; all fonts must start with
 ;  256 width entries. It will be divided by 2 for 640-mode.
 .grph_setfont_entry
@@ -934,7 +934,7 @@ defvars $c100 {
         jr      sfnt17
 
 
-;Z SETPATTERN   addr --         Download pattern as current pattern
+;- SETPATTERN       addr --                     Download pattern as current pattern
 .grph_setpattern_entry
         in      a,(seg1)
         ex      af,af'          ; A'=original seg1
@@ -1262,7 +1262,7 @@ defvars $c100 {
         ret
 
 
-;Z GPIXEL       x y --          Change pixel at (x,y) according to GMODE
+;- GPIXEL           x y --                      Change pixel at (x,y) according to GMODE
 .grph_gpixel_entry
         pop     hl              ; HL=x, BC=y
         call    pixadd
@@ -1276,8 +1276,8 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GPIXEL?      x y -- colour   Return colour of pixel at (x,y)
-;                               or -1 if pixel out of range
+;- GPIXEL?          x y -- colour               Return colour of pixel at (x,y)
+;                                               or -1 if pixel out of range
 .grph_gpixelq_entry
         pop     hl              ; HL=x, BC=y
         call    pixadd
@@ -1294,7 +1294,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GLINE        x y --          Draw line from last plot across X, up Y
+;- GLINE            x y --                      Draw line from last plot across X, up Y
 .grph_gline_entry
         pop     hl              ; HL=X, BC=Y
         push    de              ; save IP
@@ -1304,7 +1304,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GATTRIB      attr --         Sets graphical mode text colours
+;- GATTRIB          attr --                     Sets graphical mode text colours
 ;NB: this isn't a complete word, but called at the end of ATTRIB
 .grph_gattrib_entry
         ld      a,c
@@ -1344,7 +1344,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z FONT         n --            Set current font (0-MAXFONT) for current window
+;- FONT             n --                        Set current font (0-MAXFONT) for current window
 .grph_font_entry
         ld      l,(iy+usr_activewin)
         ld      h,(iy+usr_activewin+1)
@@ -1372,7 +1372,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z SETPAL       a u1 u2 n --    Set u2 entries of palette n from entry u1, stored at a
+;- SETPAL           a u1 u2 n --                Set u2 entries of palette n from entry u1, stored at a
 .grph_setpal_entry
         in      a,(seg1)
         ex      af,af'          ; A'=original seg1
@@ -1436,7 +1436,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GETPAL       a u1 u2 n --    Get u2 entries of palette n from entry u1, stored at a
+;- GETPAL           a u1 u2 n --                Get u2 entries of palette n from entry u1, stored at a
 .grph_getpal_entry
         in      a,(seg1)
         ex      af,af'          ; A'=original seg1
@@ -1503,7 +1503,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GMOVE        x y --          Move plot position to (x,y)
+;- GMOVE            x y --                      Move plot position to (x,y)
 .grph_gmove_entry
         pop     hl
         ld      (iy+usr_coords),c
@@ -1514,7 +1514,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z GPOS?        -- x y          Get plot position
+;- GPOS?            -- x y                      Get plot position
 .grph_gposq_entry
         push    bc              ; save old TOS
         ld      l,(iy+usr_coords+2)
@@ -1525,7 +1525,7 @@ defvars $c100 {
         jp      DONE
 
 
-;Z WIDTH        a u1 -- u2      Get width of text string in current font
+;- WIDTH            a u1 -- u2                  Get width of text string in current font
 .grph_width_entry
         in      a,(seg1)
         ex      af,af'          ; A'=original seg1

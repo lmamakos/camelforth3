@@ -69,7 +69,7 @@
 ;.dosubend
 ;        jp      dosubnormalend
 
-;Z FAST         n --            Turns FastRAM mode on (n=1) or off (n=0)
+;Z FAST             n --                        Turns FastRAM mode on (n=1) or off (n=0)
 ;    head FAST,4,"FAST",docode,0,0
 ;        ld      a,b
 ;        or      c
@@ -100,68 +100,68 @@
 ;        pop     bc              ; new TOS
 ;        next
 
-;Z GFILL        x y w h a --    fill graphics rectangle (assumes 320x256)
+;Z GFILL            x y w h a --                Fill graphics rectangle (assumes 320x256)
     head GFILL,5,"GFILL",dosubsys,0,0
         jp      grph_gfill
 
-;Z GBLT         x y w h x2 y2 --        blt rectangle (assumes 320x256)
+;Z GBLT             x y w h x2 y2 --            Blt rectangle (assumes 320x256)
     head GBLT,4,"GBLT",dosubsys,0,0
         jp      grph_gblt
 
-;Z GPUT         x y w h addr --        download rectangle (assumes 320x256)
+;Z GPUT             x y w h addr --             Download rectangle (assumes 320x256)
     head GPUT,4,"GPUT",dosubsys,0,0
         jp      grph_gput
 
-;Z GGET         x y w h addr --        upload rectangle (assumes 320x256)
+;Z GGET             x y w h addr --             Upload rectangle (assumes 320x256)
     head GGET,4,"GGET",dosubsys,0,0
         jp      grph_gget
 
-;Z GFLOOD       x y --                  Flood fill
+;Z GFLOOD           x y --                      Flood fill
     head GFLOOD,6,"GFLOOD",dosubsys,0,0
         jp      grph_gflood
 
-;Z SETFONT      addr width type --      Download font as current font
+;Z SETFONT          addr width type --          Download font as current font
     head SETFONT,7,"SETFONT",dosubsys,0,0
         jp      grph_setfont
 
-;Z SETPATTERN   addr --                 Download pattern as current pattern
+;Z SETPATTERN       addr --                     Download pattern as current pattern
     head SETPATTERN,10,"SETPATTERN",dosubsys,0,0
         jp      grph_setpattern
 
-;Z GPIXEL       x y --          Change pixel at (x,y) according to GMODE
+;Z GPIXEL           x y --                      Change pixel at (x,y) according to GMODE
     head GPIXEL,6,"GPIXEL",dosubsys,0,0
         jp      grph_gpixel
 
-;Z GPIXEL?      x y -- colour   Return colour of pixel at (x,y)
-;                               or -1 if pixel out of range
+;Z GPIXEL?          x y -- colour               Return colour of pixel at (x,y)
+;                                               or -1 if pixel out of range
     head GPIXELQ,7,"GPIXEL?",dosubsys,0,0
         jp      grph_gpixelq
 
-;Z GLINE        x y --          Draw line from last plot across X, up Y
+;Z GLINE            x y --                      Draw line from last plot across X, up Y
     head GLINE,5,"GLINE",dosubsys,0,0
         jp      grph_gline
 
-;Z FONT         n --            Set current font (0-MAXFONT) for current window
+;Z FONT             n --                        Set current font (0-MAXFONT) for current window
     head FONT,4,"FONT",dosubsys,0,0
         jp      grph_font
 
-;Z SETPAL       a u1 u2 n --    Set u2 entries of palette n from entry u1, stored at a
+;Z SETPAL           a u1 u2 n --                Set u2 entries of palette n from entry u1, stored at a
      head SETPAL,6,"SETPAL",dosubsys,0,0
         jp      grph_setpal
 
-;Z GETPAL       a u1 u2 n --    Get u2 entries of palette n from entry u1, stored at a
+;Z GETPAL           a u1 u2 n --                Get u2 entries of palette n from entry u1, stored at a
      head GETPAL,6,"GETPAL",dosubsys,0,0
         jp      grph_getpal
 
-;Z GMOVE        x y --          Move plot position to (x,y)
+;Z GMOVE            x y --                      Move plot position to (x,y)
     head GMOVE,5,"GMOVE",dosubsys,0,0
         jp      grph_gmove
 
-;Z GPOS?        -- x y          Get plot position
+;Z GPOS?            -- x y                      Get plot position
     head GPOSQ,5,"GPOS?",dosubsys,0,0
         jp      grph_gposq
 
-;Z WIDTH        a u1 -- u2      Get width of text string in current font
+;Z WIDTH            a u1 -- u2                  Get width of text string in current font
     head WIDTH,5,"WIDTH",dosubsys,0,0
         jp      grph_width
 
@@ -180,7 +180,7 @@
         next
 
 
-;Z GMODE        -- c-addr       Byte variable holding graphic operation modes:
+;Z GMODE            -- c-addr                   Byte variable holding graphic operation modes:
 ;                               if bit 4 set, use pattern instead of solid colour
 ;                               if bit 3 set, floodfill fills different colour area
 ;                                             instead of equal colour area
@@ -193,19 +193,19 @@
     head GMODE,5,"GMODE",douser,0,0
         defw    usr_gmode
 
-;Z GCOLOUR      -- c-addr       Byte variable holding graphic operation colour
+;Z GCOLOUR          -- c-addr                   Byte variable holding graphic operation colour
     head GCOLOUR,7,"GCOLOUR",douser,0,0
         defw    usr_gcolour
 
-;Z GCOLTEST     -- c-addr       Byte variable holding flood fill test colour
+;Z GCOLTEST         -- c-addr                   Byte variable holding flood fill test colour
     head GCOLTEST,8,"GCOLTEST",douser,0,0
         defw    usr_gcoltest
 
-;Z GPATTERN     -- c-addr       Byte variable holding current pattern number (0-3)
+;Z GPATTERN         -- c-addr                   Byte variable holding current pattern number (0-3)
     head GPATTERN,8,"GPATTERN",douser,0,0
         defw    usr_gpattern
 
-;Z GLINETO      x y --          Draw line from last pos TO (x,y)
+;Z GLINETO          x y --                      Draw line from last pos TO (x,y)
 ;   GPOS?
 ;   NEGATE ROT + SWAP
 ;   NEGATE ROT + SWAP
@@ -217,7 +217,7 @@
         defw GLINE,EXIT
 
 
-;Z GBOX         w h --          Draw box
+;Z GBOX             w h --                      Draw box
 ;   OVER 0 GLINE  0 OVER GLINE
 ;   SWAP NEGATE 0 GLINE
 ;   NEGATE 0 SWAP GLINE ;       
@@ -227,7 +227,7 @@
         defw NEGATE,ZERO,SWOP,GLINE,EXIT
 
 
-;Z GELLIPSE     x y w h --      Draw ellipse
+;Z GELLIPSE         x y w h --                  Draw ellipse
 ;   SWAP ABS SWAP ABS 1 MAX
 ;   DUP 8 * 360 MIN             ; number of steps
 ;   360 SWAP / >R
@@ -259,22 +259,22 @@ endif ; WORDSET_MULTI
         defw DROP,NIP,PLUS,GLINETO,EXIT
 
 
-;Z GCIRCLE      x y r --        Draw circle
+;Z GCIRCLE          x y r --                    Draw circle
 ;   DUP GELLIPSE ;
     head GCIRCLE,7,"GCIRCLE",docolon,0,0
         defw DUP,GELLIPSE,EXIT
 
 
-;Z GDP          -- a            Address of graphics subsystem "DP"
+;Z GDP              -- a                        Address of graphics subsystem "DP"
     head GDP,3,"GDP",docon,0,0
         defw grphimagesize
 
-;Z GUNUSED      -- u            Available space in graphics subsystem
+;Z GUNUSED          -- u                        Available space in graphics subsystem
 ;   16384 GDP @ - ;
     head GUNUSED,7,"GUNUSED",docolon,0,0
         defw LIT,16384,GDP,FETCH,MINUS,EXIT
 
-;Z GINSTALL     a u -- addr     Install binary file into graphics subsystem
+;Z GINSTALL         a u -- addr                 Install binary file into graphics subsystem
 ;   R/O OPEN-FILE THROW >R
 ;   R@ FILE-SIZE THROW GUNUSED 0 2OVER
 ;   DU< 8 * THROW DROP          ; exception -8 (dictionary overflow)

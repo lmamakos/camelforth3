@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;Z 0>S          0-addr -- c u   convert null-terminated to string
+;Z 0>S              0-addr -- c u               Convert null-terminated to string
     head ZEROTOS,3,"0>S",docode,0,0
         push    bc
         ld      h,b
@@ -37,7 +37,7 @@
         jr      nz,ztos2
         next
 
-;Z CURDISK      -- n ior        gets current disk number (0=A, 1=B...)
+;Z CURDISK          -- n ior                    Get current disk number (0=A, 1=B...)
     head CURDISK,7,"CURDISK",docode,0,0
         push    bc
         push    iy
@@ -54,7 +54,7 @@
         push    hl
         next
 
-;Z CHDISK       n -- ior        gets current disk number (0=A, 1=B...)
+;Z CHDISK           n -- ior                    Set current disk number (0=A, 1=B...)
     head CHDISK,6,"CHDISK",docode,0,0
         push    iy
         push    ix
@@ -68,7 +68,7 @@
         pop     iy
         next
 
-;Z CURDIR       a -- ior        gets current directory into 256-byte buffer
+;Z CURDIR           a -- ior                    Get current directory into 256-byte buffer
     head CURDIR,6,"CURDIR",docode,0,0
         push    iy
         push    ix
@@ -83,7 +83,7 @@
         pop     iy
         next
 
-;Z CHDIR        a -- ior        sets current directory from null-term string
+;Z CHDIR            a -- ior                    Set current directory from null-term string
     head CHDIR,5,"CHDIR",docode,0,0
         push    iy
         push    ix
@@ -98,7 +98,7 @@
         pop     iy
         next
 
-;Z MKDIR        a -- ior        creates directory from null-term string
+;Z MKDIR            a -- ior                    Create directory from null-term string
     head MKDIR,5,"MKDIR",docode,0,0
         push    iy
         push    ix
@@ -113,7 +113,7 @@
         pop     iy
         next
 
-;Z RMDIR        a -- ior        removes directory from null-term string
+;Z RMDIR            a -- ior                    Remove directory from null-term string
     head RMDIR,5,"RMDIR",docode,0,0
         push    iy
         push    ix
