@@ -18,6 +18,10 @@ To build CamelForth, you need the following tools:
 * gForth (other ANS Forth implementations should also be acceptable)
 * z88dk (which includes the Interlogic z80asm assembler)
 
+Optionally:
+* grep, cut and sort (for glossary auto-generation)
+* John Elliott's "taptools" (to generate loadable Spectrum tape/disk files, as well as raw binary)
+
 If you use Ubuntu Linux or a variant, all these tools can be installed directly
 from your package manager. Users of other systems may need to download and install
 the tools from the appropriate websites.
@@ -29,8 +33,9 @@ the make.sh script.
 === Porting to other targets ===
 To port CamelForth to an alternative Z80-based system, create a new target directory
 and copy in the options.asm file from one of the other targets and edit to taste.
-You must also copy in any .dep files that are pulled in (according to the options
-selected) and modify these appropriately for your target.
+You must also copy in any .dep & .frg files that are pulled in (according to the options
+selected) and modify these appropriately for your target. Helpful comments can be found
+in the source files for the existing targets.
 
 Let me know if you wish to implement another port, and it can be hosted here on bitbucket.
 
