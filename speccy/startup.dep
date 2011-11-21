@@ -271,7 +271,7 @@ defc    usr_rstacktop   =       usr_tib
 ; A CAPS-LOCK handler. This is used as the default action for (KEY)
 ; and (ACC_EVT).
 
-;Z CAPS
+;Z CAPS             event --                    Toggle CAPS lock if event is CAPS LOCK key
 ;   6 = IF  23658 C@ 8 XOR 23658 C!  THEN ;
     head CAPS,4,"CAPS",docode,0,0
         ld      a,b
