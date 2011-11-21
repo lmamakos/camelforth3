@@ -40,7 +40,7 @@
         defw SWOP,INVERT,SWOP,INVERT,ONE,MPLUS
         defw EXIT
 
-;Z ?DNEGATE         d1 n -- d2                  Negate d1 if n negative
+;- ?DNEGATE         d1 n -- d2                  Negate d1 if n negative
 ;   0< IF DNEGATE THEN ;       ...a common factor
     nohead QDNEGATE,docolon
         defw ZEROLESS,QBRANCH,DNEG1,DNEGATE

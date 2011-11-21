@@ -56,7 +56,7 @@ if WORDSET_BLOCK
 ; defined file exceptions.
 
 
-; BLKS              n --                        Allocate block buffers
+;Z BLKS             n --                        Allocate block buffers
 ;   'BUFFER @ OVER 1- 3 U> OR
 ;   IF  -4092 THROW  THEN       ; exception if blocks already allocated
 ;   DUP #BUFS C!

@@ -136,7 +136,7 @@
       res 7,(hl)
       next
 
-;Z LIT              -- x                        Fetch inline literal to stack
+;- LIT              -- x                        Fetch inline literal to stack
 ; This is the primtive compiled by LITERAL.
     nohead LIT,docode
         push bc        ; push old TOS
