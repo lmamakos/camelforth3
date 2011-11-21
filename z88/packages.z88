@@ -24,7 +24,7 @@
 ; ======================================================================
 
 
-;Z PKGS?        -- flag         Check if package-handling is available
+;Z PKGS?            -- flag                     Check if package-handling is available
      head PKGSQ,5,"PKGS?",docode,0,pkgsqn-pkgsqf
 .pkgsqf push    bc              ; stack previous TOS
         call_pkg(pkg_ayt)
@@ -36,7 +36,7 @@
 .pkgsqn
         next
 
-;Z AYT?         pkgid -- ver    Check if package is available (ver=0 if not)
+;Z AYT?             pkgid -- ver                Check if package is available (ver=0 if not)
      head AYTQ,4,"AYT?",docode,0,noayt-aytqf
 .aytqf  push    bc
         ex      (sp),iy         ; IYl=pkgid
@@ -48,7 +48,7 @@
 .noayt
         next
 
-;Z PKGINF       pkgid -- 0-addr Dmem hdls res   Get package information
+;Z PKGINF           pkgid -- 0-a Dmem hdls res  Get package information
 ;  NOTE: Results of this call are not valid if package not installed,
 ;        so check with AYT? immediately before
      head PKGINF,6,"PKGINF",docode,0,0
@@ -109,27 +109,27 @@
 ; It may display an error message asking access to be restored to the
 ; package, or THROW an exception (as the default action, PKGMIA does)
 
-;Z (RC_PNF)     --      RC_PNF action
+;Z (RC_PNF)         defer: callid --            RC_PNF action
 ;   DEFER (RC_PNF)
     head BRRCPNF,8,"(RC_PNF)",dodefer,0,0
         defw usr_pkgmia
 
-;Z (PKGERR)     --      Package error action
+;Z (PKGERR)         defer: rc --                Package error action
 ;   DEFER (PKGERR)
     head BRPKGERR,8,"(PKGERR)",dodefer,0,0
         defw usr_pkgerr
 
-;Z PKGERR       rc --   Default action for (PKGERR)
+;Z PKGERR           rc --                       Default action for (PKGERR)
 ;    256 + NEGATE THROW ;
      head PKGERR,6,"PKGERR",docolon,0,0
         defw LIT,256,PLUS,NEGATE,THROW
 
-;Z PKGMIA       callid --       Default action for (RC_PNF)
+;Z PKGMIA           callid --                   Default action for (RC_PNF)
 ;    255 AND 512 + NEGATE THROW ;
      head PKGMIA,6,"PKGMIA",docolon,0,0
         defw LIT,255,AND,LIT,512,PLUS,NEGATE,THROW
 
-;Z PKGCALL     ressize,#params,minver,reason,callid --
+;Z PKGCALL          size,#pars,mnver,rsn,id --  Define C-style package call
 ;                                   define C-style package call
 ; IMPORTANT NOTE!!
 ;   This call assumes all input parameters to be single-cell; if any
@@ -277,7 +277,7 @@ endif ; WORDSET_REGIONS
         inc     ix
         next
 
-;Z PID          -- pid          ; get current process ID
+;Z PID              -- pid                      Get current process ID
      head PID,3,"PID",docode,0,pidn-pidf
 .pidf   
         call_pkg(pkg_pid)

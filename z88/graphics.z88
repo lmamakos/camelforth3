@@ -100,7 +100,7 @@
         djnz pixad1
         ret             ; exit with carry reset
 
-;Z GMODE        -- c-addr       Byte variable holding graphic operation modes:
+;Z GMODE            -- c-addr                   Byte variable holding graphic operation modes
 ;                               if bit 2 set, force all points within window
 ;                               bits 0-1= 0 set pixels
 ;                                         1 reset pixels
@@ -116,7 +116,7 @@
 .gbndn
         next
 
-;Z GBASE        -- addr         Address of pointer to graphics base
+;Z GBASE            -- addr                     Address of pointer to graphics base
     head GBASE,5,"GBASE",docon,0,0
         defw usr_basegr
 
@@ -137,7 +137,7 @@
         ld (hl),a       ; invert point
         ret
 
-;Z GPIXEL       x y --          Change pixel at (x,y) according to GMODE
+;Z GPIXEL           x y --                      Change pixel at (x,y) according to GMODE
     head GPIXEL,6,"GPIXEL",docode,0,0
         pop hl          ; HL=x, BC=y
         call pixadd
@@ -149,7 +149,7 @@
 .pset1  pop bc          ; get new TOS
         next
 
-;Z GSET?        x y --  flag    Test if pixel at (x,y) set
+;Z GSET?            x y --  flag                Test if pixel at (x,y) set
     head GSETQ,5,"GSET?",docode,0,0
         pop hl          ; HL=x, BC=y
         call pixadd
@@ -164,7 +164,7 @@
 .gstq2  ld c,b          ; make flag
         next
 
-;Z GMOVE        x y --          Move plot position to (x,y)
+;Z GMOVE            x y --                      Move plot position to (x,y)
     head GMOVE,5,"GMOVE",docode,0,gmoven-gmovef
 .gmovef pop hl
         ld (iy+usr_coords),c
@@ -175,7 +175,7 @@
 .gmoven
         next
 
-;Z GPOS?        -- x y          Get plot position
+;Z GPOS?            -- x y                      Get plot position
     head GPOSQ,5,"GPOS?",docode,0,gposqn-gposqf
 .gposqf push bc         ; save old TOS
         ld l,(iy+usr_coords+2)
@@ -186,7 +186,7 @@
 .gposqn
         next
 
-;Z (OPENMAP)      id --       Open window to 256-pixel map
+;- (OPENMAP)        id --                       Open window to 256-pixel map
     nohead BROPENMAP,docode
         ld hl,255       ; width of window to use
         ld a,c
@@ -211,7 +211,7 @@
 .opmap2 pop bc          ; get new TOS
         next
 
-;Z OPENMAP      id --           Open 256-pixel map
+;Z OPENMAP          id --                       Open 256-pixel map
 ;   EXP? IF  (OPENMAP) GPAGE  ELSE  DROP  THEN ;
     head OPENMAP,7,"OPENMAP",docolon,0,0
         defw EXPQ,QBRANCH,opmp1
@@ -219,7 +219,7 @@
 .opmp1  defw DROP
 .opmp2  defw EXIT
 
-;Z GPAGE        --              Clear graphics area
+;Z GPAGE            --                          Clear graphics area
     head GPAGE,5,"GPAGE",docode,0,0
         ld a,(seg2)
         push af         ; save segment 2 binding
@@ -336,7 +336,7 @@
         pop de          ; discard diagonal step
         ret
 
-;Z GLINE        x y --          Draw line from last plot across X, up Y
+;Z GLINE            x y --                      Draw line from last pos across X, up Y
     head GLINE,5,"GLINE",docode,0,0
         pop hl          ; HL=X, BC=Y
         push de         ; save IP
@@ -345,7 +345,7 @@
         pop bc          ; new TOS
         next
 
-;Z GLINETO      x y --          Draw line from last pos TO (x,y)
+;Z GLINETO          x y --                      Draw line from last pos to (x,y)
 ;   GPOS?
 ;   NEGATE ROT + SWAP
 ;   NEGATE ROT + SWAP
@@ -356,7 +356,7 @@
         defw NEGATE,ROT,PLUS,SWOP
         defw GLINE,EXIT
 
-;Z GBOX         w h --          Draw box
+;Z GBOX             w h --                      Draw box
 ;   OVER 0 GLINE  0 OVER GLINE
 ;   SWAP NEGATE 0 GLINE
 ;   NEGATE 0 SWAP GLINE ;       
@@ -365,7 +365,7 @@
         defw SWOP,NEGATE,ZERO,GLINE
         defw NEGATE,ZERO,SWOP,GLINE,EXIT
 
-;Z GELLIPSE     x y w h --      Draw ellipse
+;Z GELLIPSE         x y w h --                  Draw ellipse
 ;   SWAP ABS SWAP ABS 1 MAX
 ;   DUP 8 * 360 MIN             ; number of steps
 ;   360 SWAP / >R
@@ -396,7 +396,7 @@ endif ; WORDSET_MULTI
         defw DUP,XPLUSLOOP,gellp1
         defw DROP,NIP,PLUS,GLINETO,EXIT
 
-;Z GCIRCLE      x y r --        Draw circle
+;Z GCIRCLE          x y r --                    Draw circle
 ;   DUP GELLIPSE ;
     head GCIRCLE,7,"GCIRCLE",docolon,0,0
         defw DUP,GELLIPSE,EXIT
@@ -504,7 +504,7 @@ endif ; WORDSET_MULTI
         pop ix          ; restore shade address
         ret
 
-;Z GPATTERN     x y c-addr --           Fill area with pattern
+;Z GPATTERN         x y c-addr --               Fill area with pattern
     head GPATTERN,8,"GPATTERN",docolon,0,0
         defw gpatst
 .gpatst pop hl
@@ -559,14 +559,14 @@ endif ; WORDSET_MULTI
         pop bc          ; new TOS
         jp EXIT
 
-;Z GFILL        x y --          Fill area with solid pixels
+;Z GFILL            x y --                      Fill area with solid pixels
 ;   shdblk GPATTERN ;
     head GFILL,5,"GFILL",docolon,0,0
         defw LIT,shdblk,GPATTERN,EXIT
 
 .shdblk defb 255,255,255,255,255,255,255,255
 
-;Z GSHADE       x y --          Shade area with alternate pixels
+;Z GSHADE           x y --                      Shade area with alternate pixels
 ;   shdgrey GPATTERN ;
     head GSHADE,6,"GSHADE",docolon,0,0
         defw LIT,shdgrey,GPATTERN,EXIT

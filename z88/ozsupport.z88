@@ -24,26 +24,26 @@
 ; ======================================================================
 
 
-;Z HOLE                 -- a-addr       Hole to give back (2 cells)
+;Z HOLE             -- a-addr                   Hole to give back (2 cells)
     head HOLE,4,"HOLE",docon,0,0
         defw usr_hole
 
-;Z (RC_QUIT)    --      RC_QUIT action
+;Z (RC_QUIT)        defer: --                   RC_QUIT action
 ;   DEFER (RC_QUIT)
     head BRRCQUIT,9,"(RC_QUIT)",dodefer,0,0
         defw usr_quit
 
-;Z (RC_DRAW)    --      RC_DRAW action
+;Z (RC_DRAW)        defer: --                   RC_DRAW action
 ;   DEFER (RC_DRAW)
     head BRRCDRAW,9,"(RC_DRAW)",dodefer,0,0
         defw usr_draw
 
-;Z (RC_ESC)     --      RC_ESC action
+;Z (RC_ESC)         defer: --                   RC_ESC action
 ;   DEFER (RC_ESC)
     head BRRCESC,8,"(RC_ESC)",dodefer,0,0
         defw usr_esc
 
-;Z OS_ESC               reason -- results       ESCape handling
+;Z OS_ESC           reason -- results           ESCape handling
    head OSESC,6,"OS_ESC",docode,0,ozescn-ozescf
 .ozescf ld a,c          ; A=reason
         call_oz(os_esc)
@@ -52,7 +52,7 @@
 .ozescn
         next
 
-;Z ESCAPE               --              ESCAPE standard RC_ESC vector
+;Z ESCAPE           --                          Standard RC_ESC vector
 ;   1 OS_ESC DROP TRUE ABORT" Escape" ;
 .escheader
     head ESCAPE,6,"ESCAPE",docolon,0,0

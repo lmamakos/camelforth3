@@ -39,22 +39,22 @@ if WORDSET_FILE
 ;       (on most systems this does nothing).
 ; ======================================================================
 
-;X R/O               -- fam
+;X R/O              -- fam                      Read-only file access method
 ;   1 CONSTANT R/O
     head RSLASHO,3,"R/O",docon,0,0
         defw 1
 
-;X W/O               -- fam
+;X W/O              -- fam                      Write-only file access method
 ;   2 CONSTANT W/O
     head WSLASHO,3,"W/O",docon,0,0
         defw 2
 
-;X R/W               -- fam
+;X R/W              -- fam                      Read/write file access method
 ;   3 CONSTANT R/W
     head RSLASHW,3,"R/W",docon,0,0
         defw 3
 
-;X BIN          fam1 -- fam2
+;X BIN              fam1 -- fam2                Modify file access method for binary files
 ;   ;
     head BIN,3,"BIN",docolon,1,0
         defw EXIT
@@ -69,7 +69,7 @@ if WORDSET_FILE
 ;   out into an additional headerless word.
 ; ======================================================================
 
-;X CREATE-FILE  caddr u fam -- fileid ior
+;X CREATE-FILE      caddr u fam -- fileid ior   Create new file
 ;   >R 2DUP W/O (OPEN-FILE) ?DUP
 ;   IF  2SWAP 2DROP R> DROP
 ;   ELSE  CLOSE-FILE DROP R> OPEN-FILE  THEN ;
@@ -80,7 +80,7 @@ if WORDSET_FILE
 .cfile2 defw CLOSEFILE,DROP,RFROM,OPENFILE
 .cfile3 defw EXIT
 
-;X OPEN-FILE    caddr u fam -- fileid ior
+;X OPEN-FILE        caddr u fam -- fileid ior   Open existing file
 ;   DUP W/O = IF  DROP R/W  THEN
 ;   (OPEN-FILE) ;
     head OPENFILE,9,"OPEN-FILE",docolon,0,0
@@ -89,7 +89,7 @@ if WORDSET_FILE
         defw DROP,RSLASHW
 .opfil2 defw BROPENFILE,EXIT
 
-;Z (OPEN-FILE)  caddr u fam -- fileid ior
+;- (OPEN-FILE)      caddr u fam -- fileid ior
     nohead BROPENFILE,docolon
         defw TOR,STRTONUL,RFROM,openf2
 .openf2 ld a,c          ; A=access-mode
@@ -114,7 +114,7 @@ if WORDSET_FILE
 ;   Deletes the specified file
 ; ======================================================================
 
-;X DELETE-FILE  caddr u -- ior
+;X DELETE-FILE      caddr u -- ior              Delete file
     head DELETEFILE,11,"DELETE-FILE",docolon,0,0
         defw STRTONUL,dfile2
 .dfile2 ld h,b
@@ -134,7 +134,7 @@ if WORDSET_FILE
 ;       ior=0, u2=0     end-of-file already reached
 ; ======================================================================
 
-;X READ-FILE    caddr u1 fileid -- u2 ior
+;X READ-FILE        caddr u1 fileid -- u2 ior   Read data from file
     head READFILE,9,"READ-FILE",docode,0,0
         ex de,hl
         pop de
@@ -162,7 +162,7 @@ if WORDSET_FILE
         scf
         jp setior2      ; else set error
 
-;X WRITE-FILE   caddr u1 fileid -- ior
+;X WRITE-FILE       caddr u1 fileid -- ior      Write data to file
     head WRITEFILE,10,"WRITE-FILE",docode,0,0
         ex de,hl
         pop de
@@ -197,7 +197,7 @@ if WORDSET_FILE
 ;   which accepts either CR or LF as the line terminator.
 ; ======================================================================
 
-;X READ-LINE    caddr u1 fileid -- u2 flag ior
+;X READ-LINE        caddr u1 fileid -- u2 f ior Read line from file
     head READLINE,9,"READ-LINE",docode,0,0
         ex de,hl
         pop de
@@ -252,7 +252,7 @@ if WORDSET_FILE
         ld c,l
         jr exior
 
-;X WRITE-LINE   caddr u1 fileid -- ior
+;X WRITE-LINE       caddr u1 fileid -- ior      Write line to file
     head WRITELINE,10,"WRITE-LINE",docode,0,0
         ex de,hl
         pop de
@@ -277,7 +277,7 @@ if WORDSET_FILE
 ;   Closes the file specified
 ; ======================================================================
 
-;X CLOSE-FILE   fileid -- ior
+;X CLOSE-FILE       fileid -- ior               Close file
     head CLOSEFILE,10,"CLOSE-FILE",docode,0,exior-cfilef
 .cfilef push bc
         ex (sp),ix      ; save RP, get IX=fileid
@@ -298,7 +298,7 @@ if WORDSET_FILE
 ;   number.
 ; ======================================================================
 
-;X FILE-POSITION        fileid -- ud ior
+;X FILE-POSITION    fileid -- ud ior            Get file position
     head FILEPOSITION,13,"FILE-POSITION",docode,0,0
         ld a,1          ; reason: FA_PTR
 .osfrm  push de         ; save IP
@@ -313,7 +313,7 @@ if WORDSET_FILE
         push hl         ; stack result
         jr setior2      ; go to set result codes
 
-;X FILE-SIZE    fileid -- ud ior
+;X FILE-SIZE        fileid -- ud ior            Get file size
     head FILESIZE,9,"FILE-SIZE",docode,0,0
         ld a,2          ; reason: FA_EXT
         jr osfrm
@@ -326,7 +326,7 @@ if WORDSET_FILE
 ;   value (on the Z88 we can only resize if extending, not truncating).
 ; ======================================================================
 
-;X REPOSITION-FILE      ud fileid -- ior
+;X REPOSITION-FILE  ud fileid -- ior            Set file position
     head REPOSITIONFILE,15,"REPOSITION-FILE",docode,0,0
         ld a,1          ; reason=FA_PTR
 .osfwm  pop hl
@@ -348,12 +348,12 @@ if WORDSET_FILE
         jr setior2      ; go to set success/error
 
 ; NB: This is a Z88-specific non-standard word and doesn't need a header probably
-;Z EXTEND-FILE          ud fileid -- ior
+;Z EXTEND-FILE      ud fileid -- ior            Extend file
     head EXTENDFILE,11,"EXTEND-FILE",docode,0,0
         ld a,2          ; reason=FA_EXT
         jr osfwm
 
-;X RESIZE-FILE          ud fileid -- ior
+;X RESIZE-FILE      ud fileid -- ior            Change file size
 ;   DUP >R FILE-SIZE ?DUP
 ;   IF  R> DROP >R 2DROP 2DROP R> EXIT  THEN
 ;   2OVER 2SWAP DU<
@@ -380,7 +380,7 @@ if WORDSET_FILE
 ; RENAME-FILE renames a file
 ; ======================================================================
 
-;X FILE-STATUS          caddr u -- x ior
+;X FILE-STATUS      caddr u -- x ior            Get file status
 ;  For this Z88 implementation, x is an address of a data structure
 ;  holding creation & update time & dates, in internal machine format  
 ;  This may be overwritten on pre-emption or with use of other words
@@ -409,12 +409,12 @@ if WORDSET_FILE
         ld bc,0                 ; TOS=0, file exists
         jp EXIT
 
-;X FLUSH-FILE           fileid -- ior
+;X FLUSH-FILE       fileid -- ior               Flush data to file
 ;   FILE-POSITION >R 2DROP R> ;         just checks fileid is valid
     head FLUSHFILE,10,"FLUSH-FILE",docolon,0,0
         defw FILEPOSITION,TOR,TWODROP,RFROM,EXIT
 
-;X RENAME-FILE          caddr1 u1 caddr2 u2 -- ior
+;X RENAME-FILE      caddr1 u1 caddr2 u2 -- ior  Rename file
 ;   127 MIN STR>NUL DUP 128 + 128 CMOVE
 ;   127 MIN STR>NUL <<code>> ;
     head RENAMEFILE,11,"RENAME-FILE",docolon,0,0

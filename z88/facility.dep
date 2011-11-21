@@ -36,22 +36,22 @@ if WORDSET_FACILITY
 ; below.
 
 
-;X EMIT?   -- f    test if output device ready
+;X EMIT?            -- f                        Test if output device ready
     head EMITQUERY,5,"EMIT?",docon,0,0
         defw -1         ; always true
 
-;X PAGE         start new page of output
+;X PAGE             --                          Start new page of output
     head PAGE,4,"PAGE",docolon,0,0
         defw LIT,12,EMIT,EXIT
 
-;X AT-XY   x y --    move cursor to (x,y)
+;X AT-XY            x y --                      Move cursor to (x,y)
 ;   1 EMIT [CHAR] 3 EMIT [CHAR] @ EMIT
 ;   SWAP 32 + EMIT 32 + EMIT ;
     head ATXY,5,"AT-XY",docolon,0,0
         defw ONE,EMIT,LIT,51,EMIT,LIT,64,EMIT
         defw SWOP,LIT,32,PLUS,EMIT,LIT,32,PLUS,EMIT,EXIT
         
-;X EKEY?     -- f    return true if event waiting
+;X EKEY?            -- f                        Test if event waiting
     head EKEYQUERY,5,"EKEY?",docode,0,ekeyqn-ekeyqf
 .ekeyqf push bc         ; move TOS to 2OS
         call_oz(os_xin)
@@ -62,7 +62,7 @@ if WORDSET_FACILITY
 .ekeyqn
         next
 
-;X KEY?  -- f    return true if char waiting
+;X KEY?             -- f                        Test if char waiting
 ;   PENDING-CHAR @ 0< IF  BEGIN  EKEY?  WHILE  EKEY EKEY>CHAR
 ;   IF  PENDING-CHAR ! TRUE EXIT  THEN  (KEY)  REPEAT
 ;   FALSE EXIT  THEN  TRUE ;
@@ -75,7 +75,7 @@ if WORDSET_FACILITY
 .KEYQY5 defw TRUE,EXIT
 
 
-;X MS     u --          wait at least u milliseconds
+;X MS               u --                        Wait at least u milliseconds
     head MS,2,"MS",docolon,0,0
 if WORDSET_MULTI
         defw PAUSE      ; allow other tasks to run
@@ -107,7 +107,7 @@ endif
         jp EXIT
 
 
-;X TIME&DATE ( -- s m h d m y )          get current time & date
+;X TIME&DATE        -- s m h d m y              Get current time & date
 ;   INTT&D INT>T&D ;
     head TIMEANDDATE,9,"TIME&DATE",docolon,0,0
         defw INTTD,INTTOTD,EXIT
@@ -116,7 +116,7 @@ endif
 ; The remaining words are not part of the ANS Facility wordsets, but
 ; used in the definitions above for the Z88.
 
-;Z INTT&D ( -- addr )            get machine time & date (internal)
+;Z INTT&D           -- addr                     Get machine time & date (internal)
     head INTTD,6,"INTT&D",docode,0,inttdn-inttdf
 .inttdf push bc         ; save TOS
         push de         ; save IP
@@ -132,7 +132,7 @@ endif
 .inttdn
         next
 
-;Z INT>T&D      addr -- s min h d mth y
+;Z INT>T&D          addr -- s min h d mth y     Convert machine time & date
     head INTTOTD,7,"INT>T&D",docode,0,0
         ld (ix-1),e
         ld (ix-2),d     ; save IP above top of return stack

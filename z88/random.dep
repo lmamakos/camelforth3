@@ -27,7 +27,7 @@ if WORDSET_RANDOM
 ; ======================================================================
 
 
-;Z RAND u --            set the random number seed
+;Z RAND             u --                        Set the random number seed
     head RAND,4,"RAND",docode,0,randmn-randmf
 .randmf ld a,b
         or c

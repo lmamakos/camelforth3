@@ -35,7 +35,7 @@
 ; crashes... 
 
 
-; POOL  ud "name" --            create pool of up to ud bytes
+;Z POOL             ud "<spaces>name" --        Create pool of up to ud bytes
 ;                                   Executing the word created initialises it
 ;   NSDS CREATE  255 AND
 ;           256 UM/MOD
@@ -117,7 +117,7 @@ endif ; WORDSET_REGIONS
         pop     af
         ret
 
-;Z ALLOCATE     ud -- dl-addr ior       Allocate extended memory
+;Z ALLOCATE         ud -- dl-addr ior           Allocate extended memory
 ;  As the ANSI word ALLOCATE, except size and address are both double-cells
      head ALLOCATE,8,"ALLOCATE",docode,0,0
         ex      de,hl
@@ -366,7 +366,7 @@ endif ; WORDSET_REGIONS
         and     a               ; success!
         ret
 
-;Z FREE         dl-addr -- ior          Free extended memory
+;Z FREE             dl-addr -- ior              Free extended memory
 ;  As the ANSI word FREE, except address is a double-cell
      head FREE,4,"FREE",docode,0,0
         ex      de,hl
@@ -454,7 +454,7 @@ endif ; WORDSET_REGIONS
         inc     hl
         jr      freenext
 
-;Z FREEALL      --              Free all extended memory & handles
+;Z FREEALL          --                          Free all extended memory & handles
 ;  This word must be called if extended memory is used before exiting CF
      head FREEALL,7,"FREEALL",docode,0,0
         push    bc              ; save TOS
@@ -486,7 +486,7 @@ endif ; WORDSET_REGIONS
         call_oz(os_mcl)
         ret
 
-;Z >FAR         addr -- dl-addr         Convert local address to far
+;Z >FAR             addr -- dl-addr             Convert local address to far
 ;    0 ;
      head TOFAR,4,">FAR",docode,0,tofarn-tofarf
 .tofarf push bc
@@ -494,7 +494,7 @@ endif ; WORDSET_REGIONS
 .tofarn
         next
 
-;Z C@L          dl-addr -- char         Fetch character
+;Z C@L              dl-addr -- char             Fetch character at far address
      head CFETCHL,3,"C@L",docode,0,0
         ex      de,hl
         ex      (sp),hl         ; save IP
@@ -510,7 +510,7 @@ endif ; WORDSET_REGIONS
         pop     de              ; restore IP
         next
 
-;Z C!L          char L-addr --          Store character
+;Z C!L              char dl-addr --             Store character to far address
      head CSTOREL,3,"C!L",docode,0,0
         ld      a,c
         pop     hl              ; AHL=far address
@@ -531,7 +531,7 @@ endif ; WORDSET_REGIONS
         pop     bc              ; new TOS
         next
 
-;Z @L           L-addr -- x             Fetch cell
+;Z @L               dl-addr -- x                Fetch cell at far address
      head FETCHL,2,"@L",docode,0,0
         ex      de,hl
         ex      (sp),hl         ; save IP
@@ -549,7 +549,7 @@ endif ; WORDSET_REGIONS
         pop     de              ; restore IP
         next
 
-;Z !L           x L-addr --             store cell
+;Z !L               x dl-addr --                Store cell at far address
      head STOREL,2,"!L",docode,0,0
         pop     hl              ; CHL=far address
         exx
@@ -576,7 +576,7 @@ endif ; WORDSET_REGIONS
         pop     bc              ; new TOS
         next
 
-;Z CMOVEL       dl-addr1 dl-addr2 u --  move data (far addresses)
+;Z CMOVEL           dl-addr1 dl-addr2 u --      Move data (far addresses)
      head CMOVEL,6,"CMOVEL",docode,0,0
         push    bc
         pop     hl              ; HL=count

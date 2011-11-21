@@ -35,7 +35,7 @@
 ;         and is usually achieved by EMITing a CR and/or LF character 
 ; ======================================================================
 
-;C CR      --               output newline
+;C CR               --                          Output newline
 ;   0D EMIT 0A EMIT ;
     head CRR,2,"CR",docolon,0,0
         defw LIT,$0d,EMIT,LIT,$0a,EMIT,EXIT
@@ -45,7 +45,7 @@
 ; CINIT : this should clear the standard output device
 ; ======================================================================
 
-;Z CINIT --         initialise the console window
+;Z CINIT            --                          Initialise the console window
 ;   1 0 92 8  1 OPENWINDOW ;
     head CINIT,5,"CINIT",docolon,0,0
 if Z88_WINDOWS
@@ -72,7 +72,7 @@ endif ; Z88_WINDOWS
 ;                       jp EKEYS
 ; ======================================================================
 
-;Z EKEYS            -- u    get event code from standard input (single version)
+;- EKEYS            -- u                        Get event code from standard input (single version)
     nohead EKEYS,docode
         push bc         ; move TOS to 2OS
         call srkey
@@ -98,7 +98,7 @@ endif ; Z88_WINDOWS
 
 if WORDSET_MULTI
 
-;Z EKEYM            -- u    get event code from standard input (multi version)
+;- EKEYM            -- u                        Get event code from standard input (multi version)
     nohead EKEYM,docolon
         defw mkey2
 .mkey2  push bc         ; move TOS to 2OS
@@ -175,7 +175,7 @@ endif ; WORDSET_MULTI
         defc    out_char_right = 9      ; non-destructive move cursor right
 
 
-;Z CEMIT     c --    output character to standard output
+;Z CEMIT            c --                        Output character to standard output
     head CEMIT,5,"CEMIT",docode,0,cemtn-cemtf
 .cemtf  ld a,c          ; A=TOS
         pop bc          ; get new TOS
@@ -183,7 +183,7 @@ endif ; WORDSET_MULTI
 .cemtn
         next
 
-;Z CTYPE     c-addr +n --       type line to console
+;Z CTYPE            c-addr +n --                Type line to console
     head CTYPE,5,"CTYPE",docode,0,ctypen-ctypef
 .ctypef pop hl          ; HL=address
         jr ctyp2
@@ -198,7 +198,7 @@ endif ; WORDSET_MULTI
 .ctypen
         next
 
-;Z ACCEPT       caddr +n|-n -- +n'      Get line from terminal
+;Z ACCEPT           caddr +n|-n -- +n'          Get line from terminal
 ;   INACC? C@ ROT ROT 1 INACC? C!       If n<0, uses current contents of buffer
 ;   DUP 0< IF  NEGATE 2DUP -TRAILING TUCK TYPE
 ;          ELSE  0  THEN  ROT OVER      (S: maxlen curlen addr pos )

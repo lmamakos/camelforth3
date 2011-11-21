@@ -29,7 +29,7 @@
 ; any underlying operating system. If this is not relevant for your
 ; system, just comment out or delete the definition below.
 
-;X BYE     i*x --    exit application
+;X BYE              i*x --                      Exit application
     head BYE,3,"BYE",docode,0,byen-byef
 .byef   ld sp,(initsp)  ; restore initial SP
         pop bc          ; and get rid of dummy value

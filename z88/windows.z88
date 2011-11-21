@@ -59,7 +59,7 @@
 .winclr defm 1&"2C"&0     ; window clear & reset modes
 .winmod defm 1&"3+CS"&0   ; set default modes (cursor & scroll)
 
-;Z OPENWINDOW  x y w h id --        Open normal window
+;Z OPENWINDOW       x y w h id --               Open normal window
     head OPENWINDOW,10,"OPENWINDOW",docode,0,0
         push ix
         ld ix,2
@@ -74,7 +74,7 @@
         pop bc         ; get new TOS
         next
 
-;Z OPENTITLED   x y w h c-addr id --    Open titled window
+;Z OPENTITLED       x y w h c-addr id --        Open titled window
     head OPENTITLED,10,"OPENTITLED",docode,0,0
         push ix
         ld ix,4
@@ -105,7 +105,7 @@
 .winban defm 1&"4+TUR"&1&"2JC"&0
 .winapl defm 1&"3@  "&1&"2A"&0
 
-;Z OPENPOPUP    x y w h c-addr id --    Open popup window
+;Z OPENPOPUP        x y w h c-addr id --        Open popup window
     head OPENPOPUP,9,"OPENPOPUP",docode,0,0
         push ix
         ld ix,4
@@ -133,7 +133,7 @@
         dec (ix+0)      ; reduce height of window
         jp wintitle     ; carry on with OPENTITLED
 
-;Z WINDOW       id --           Select window for output
+;Z WINDOW           id --                       Select window for output
     head WINDOW,6,"WINDOW",docode,0,windwn-windwf
 .windwf ld hl,winsel
         call_oz(gn_sop)
@@ -146,7 +146,7 @@
 
 .winsel defm 1&"2H"&0
 
-;Z WINDOW?      -- w h id       Enquire current window parameters
+;Z WINDOW?          -- w h id                   Get current window parameters
     head WINDOWQ,7,"WINDOW?",docode,0,windqn-windqf
 .windqf push bc         ; stack old TOS
         push de         ; save IP
@@ -165,42 +165,42 @@
 .windqn
         next
 
-;Z EFFECT       char1 char2 --          Set text effect
+;- EFFECT           char1 char2 --              Set text effect
 ;   1 EMIT [CHAR] 2 EMIT EMIT EMIT ;
     nohead EFFECT,docolon
         defw ONE,EMIT,LIT,50,EMIT,EMIT,EMIT,EXIT
 
-;Z ESET char --         Set text effect (eg use CHAR U ESET to set underlining)
+;Z ESET             char --                     Set text effect
 ;   [CHAR] + EFFECT ;
     head ESET,4,"ESET",docolon,0,0
      defw LIT,43,EFFECT,EXIT
 
-;Z ECLR char --         Clear text effect
+;Z ECLR             char --                     Clear text effect
 ;   [CHAR] - EFFECT ;
     head ECLR,4,"ECLR",docolon,0,0
      defw LIT,45,EFFECT,EXIT
 
-;Z ETOG char --         Toggle text effect
+;Z ETOG             char --                     Toggle text effect
 ;   1 EMIT EMIT ;
     head ETOG,4,"ETOG",docolon,0,0
         defw ONE,EMIT,EMIT,EXIT
 
-;Z EAPPLY       n --    Apply text effects
+;Z EAPPLY           n --                        Apply text effects
 ;   BL + [CHAR] A EFFECT ;
     head EAPPLY,6,"EAPPLY",docolon,0,0
         defw BL,PLUS,LIT,65,EFFECT,EXIT
 
-;Z EAPPLYX      n --    Apply text effects with XOR
+;Z EAPPLYX          n --                        Apply text effects with XOR
 ;   BL + [CHAR] E EFFECT ;
     head EAPPLYX,7,"EAPPLYX",docolon,0,0
         defw BL,PLUS,LIT,69,EFFECT,EXIT
 
-;Z EALIGN       char --         Set alignment
+;Z EALIGN           char --                     Set alignment
 ;   [CHAR] J EFFECT ;
     head EALIGN,6,"EALIGN",docolon,0,0
         defw LIT,74,EFFECT,EXIT
 
-;Z GREY         --              Grey current window
+;Z GREY             --                          Grey current window
 ;   ." ..." ;
     head GREY,4,"GREY",docolon,0,0
         defw XSQUOTE
@@ -208,7 +208,7 @@
         defm 1&"2G+"
         defw TYPE,EXIT
 
-;Z UNGREY       --              Ungrey current window
+;Z UNGREY           --                          Ungrey current window
 ;   ." ..." ;
     head UNGREY,6,"UNGREY",docolon,0,0
         defw XSQUOTE
@@ -216,7 +216,7 @@
         defm 1&"2G-"
         defw TYPE,EXIT  
 
-;Z SCRUP                --              Scroll window up
+;Z SCRUP            --                          Scroll window up
 ;   ." ..." ;
     head SCRUP,5,"SCRUP",docolon,0,0
         defw XSQUOTE
@@ -224,7 +224,7 @@
         defb 1,255
         defw TYPE,EXIT
 
-;Z SCRDOWN      --              Scroll window down
+;Z SCRDOWN          --                          Scroll window down
 ;   ." ..." ;
     head SCRDOWN,7,"SCRDOWN",docolon,0,0
         defw XSQUOTE
@@ -232,7 +232,7 @@
         defb 1,254
         defw TYPE,EXIT
 
-;Z DEFUDG       addr char --            Define a UDG
+;Z DEFUDG           addr char --                Define a UDG
     head DEFUDG,6,"DEFUDG",docode,0,defudn-defudf
 .defudf ld hl,defu
         call_oz(gn_sop)
@@ -252,27 +252,27 @@
 
 .defu   defm 1&138&"="&0
 
-;Z UDG  char --         Output UDG
+;Z UDG              char --                     Output UDG
 ;   [CHAR] ? EFFECT ;
     head UDG,3,"UDG",docolon,0,0
         defw LIT,63,EFFECT,EXIT
 
-;Z XCHAR char --        Output special character
+;Z XCHAR            char --                     Output special character
 ;   ETOG ;
     head XCHAR,5,"XCHAR",docolon,0,0
         defw ETOG,EXIT
 
-;Z XLINE char --        Output line character (A-O)
+;Z XLINE            char --                     Output line character (A-O)
 ;   [CHAR] * EFFECT ;
     head XLINE,5,"XLINE",docolon,0,0
         defw LIT,42,EFFECT,EXIT
 
-;Z PW   --                      perform a page wait (deferred)
+;Z PW               defer: --                   Perform a page wait
 ;   DEFER PW
     head PW,2,"PW",dodefer,0,0
         defw usr_pw
 
-;Z (PW) --                      perform a page wait
+;Z (PW)             --                          Default action for PW
     head BRPW,4,"(PW)",docode,0,0
         ld a,sr_pwt
         call_oz(os_sr)
@@ -293,7 +293,7 @@
         pop bc
         ret
 
-;Z AT?          -- x y
+;Z AT?              -- x y                      Get current cursor position
     head ATQ,3,"AT?",docode,0,atqn-atqf
 .atqf   push bc         ; push TOS
         call getcursor
