@@ -24,9 +24,13 @@
 #
 
 # This script generates an EXE file which can be run directly.
+# A glossary (glossary.txt) is also automatically generated.
 
 cp ../generic/* .
 z80asm -b -nl -ns -nm graphics.asm
 z80asm -b -nl -ns -nm -DBUILD_PRJFILE -ocamel.prj options.asm
 gforth preprocess.fth
 z80asm -b -l -ns -nm -ocamel.exe camel.asm
+
+# Generate glossary
+grep ';[[:upper:]]' camel.lst | cut --delimiter=";" -f2- | cut -c3- | LC_ALL=C sort > glossary.txt

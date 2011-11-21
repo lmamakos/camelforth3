@@ -25,8 +25,12 @@
 
 # This script generates an application bank (camel.63) which can be written
 # to an EPROM card using ROMCombiner, or a similar utility.
+# A glossary (glossary.txt) is also automatically generated.
 
 cp ../generic/* .
 z80asm -b -nl -ns -nm -DBUILD_PRJFILE -ocamel.prj options.asm
 gforth preprocess.fth
 z80asm -b -l -ns -nm -ocamel.63 camel.asm
+
+# Generate glossary
+grep ';[[:upper:]]' camel.lst | cut --delimiter=";" -f2- | cut -c3- | LC_ALL=C sort > glossary.txt

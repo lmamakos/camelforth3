@@ -26,11 +26,15 @@
 # This script generates a binary file (camel.bin) which can be loaded to
 # memory at 25280, after performing a CLEAR 23999. Run CamelForth by
 # entering RANDOMIZE USR 25280.
+# A glossary (glossary.txt) is also automatically generated.
 
 cp ../generic/* .
 z80asm -b -nl -ns -nm -DBUILD_PRJFILE -ocamel.prj options.asm
 gforth preprocess.fth
 z80asm -b -l -ns -nm -ocamel.bin camel.asm
+
+# Generate glossary
+grep ';[[:upper:]]' camel.lst | cut --delimiter=";" -f2- | cut -c3- | LC_ALL=C sort > glossary.txt
 
 # If you have installed John Elliott's Taptools utilities (see
 # http://www.seasip.demon.co.uk/ZX/unix.html) then the following lines
