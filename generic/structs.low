@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Control Structures (low-level words)
 ; ======================================================================
 
-if PASS4
 
 ;C EXIT             --                          Exit a colon definition
     head EXIT,4,"EXIT",docode,0,0
@@ -37,27 +36,15 @@ if PASS4
    head NOOP,4,"NOOP",docode,1,0
         next
 
-endif ; PASS4
-
-if PASS0
-
 ;C BEGIN            --                          Target for backward branches
 ;   HERE ; IMMEDIATE
     head BEGIN,5,"BEGIN",docode,1,0
         jp HERE
 
-endif ; PASS0
-
-if PASS1
-
 ;C WHILE            f --                        Conditional while loop test
 ;   POSTPONE IF ; IMMEDIATE
     head WHILE,5,"WHILE",docode,1,0
         jp IF
-
-endif ; PASS1
-
-if PASS2
 
 ;- >L               x --   L: -- x              Move to leave stack
 ;   CELL LP +!  LP @ ! ;      (L stack grows up)
@@ -86,10 +73,6 @@ if PASS2
         ld (iy+usr_lp),l
         ld (iy+usr_lp+1),h
         next
-
-endif ; PASS2
-
-if PASS3
 
 if WORDSET_FASTCODE
 ;- (STEP)           R: uN uN-1..u1 u0 --
@@ -130,9 +113,6 @@ endif ; WORDSET_FASTCODE
         inc de
         next
 
-endif ; PASS3
-
-if PASS5
 
 ;- branch           --                          Branch always
     nohead BRANCH,docode
@@ -257,6 +237,3 @@ if PASS5
         inc ix
         inc ix
         next
-
-endif ; PASS5
-

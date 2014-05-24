@@ -25,7 +25,6 @@ if WORDSET_FASTCODE
 ; CamelForth: Fast code compilation (low-level words)
 ; ======================================================================
 
-if PASS0
 
 ;- (ENDFAST)        --                          Exit fast inline code and
 ;                                               continue with colon definition
@@ -34,9 +33,6 @@ if PASS0
         pop de                          ; IP=return address
         innext                          ; start executing again
 
-endif ; PASS0
-
-if PASS1
 
 ;Z FAST?            -- f                        Return fast code compilation mode (0 or 1)
    head FASTQ,5,"FAST?",docode,0,0
@@ -46,6 +42,5 @@ if PASS1
         ld b,0
         next
 
-endif ; PASS1
 
 endif ; WORDSET_FASTCODE

@@ -33,26 +33,18 @@
 ; The Z88 has quite a lot of extra user variables required for
 ; interaction with its operating system, OZ.
 
-if PASS0
         defw BYE        ; (RC_QUIT) vector
         defw CINIT      ; (RC_DRAW) vector
         defw ESCAPE     ; (RC_ESC) vector
         defw 0,0        ; HOLE (no hole)
-endif ; PASS0
 if Z88_PACKAGES
-if PASS1
         defw PKGMIA     ; (RC_PNF) vector
-endif ; PASS1
-if PASS2
         defw PKGERR     ; (PKGERR) vector
-endif ; PASS2
 else
         defs 4
 endif
 if Z88_WINDOWS
-if PASS5
         defw BRPW       ; PW
-endif ; PASS5
 else
         defw 0
 endif

@@ -32,7 +32,6 @@ if WORDSET_MULTI
 ;   GFILL/GSHADE/GPATTERN (every line) (Z88-specific)
 ;   GELLIPSE/GCIRCLE (every "step") (Z88-specific)
 
-if PASS0
 
 ;Z LINK             -- addr                     Variable containing link to next task
     head LINK,4,"LINK",docode,0,linkn-linkf
@@ -46,9 +45,6 @@ if PASS0
 .linkn
         next
 
-endif ; PASS0
-
-if PASS1
 
 ; Separate versions of EKEY are provided for single and multi-tasked
 ; environments; the single version uses OS_IN and therefore allows the Z88
@@ -135,7 +131,6 @@ endif ; BANKSWITCHED
         pop bc                          ; restore TOS
         innext
 
-endif ; PASS1
 
 endif ; WORDSET_MULTI
 

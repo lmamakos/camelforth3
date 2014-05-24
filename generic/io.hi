@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Input/Output (high-level words)
 ; ======================================================================
 
-if PASS2
 
 ;C CKEY             -- c                        Get keyboard character
 ;   PENDING-CHAR @ 0< IF  BEGIN  EKEY EKEY>CHAR 0=  WHILE  (KEY)   REPEAT
@@ -35,9 +34,6 @@ if PASS2
 .KEY3   defw EXIT
 .KEY4   defw PENDINGCHAR,FETCH,MINUSONE,PENDINGCHAR,STORE,EXIT
 
-endif ; PASS2
-
-if PASS8
 
 ;C (ACC_MAIL)       defer: m l a p -- m l a p   Action to take on each iteration of ACCEPT
 ;   DEFER (ACC_MAIL)
@@ -49,18 +45,10 @@ if PASS8
     head BRACCEVT,9,"(ACC_EVT)",dodefer,0,0
         defw usr_braccevt
 
-endif ; PASS8
-
-if PASS0
-
 ;Z (KEY)            defer: u --                 Action to take on KEY events
 ;   DEFER (KEY)
     head BRKEY,5,"(KEY)",dodefer,0,0
         defw usr_brkey
-
-endif ; PASS0
-
-if PASS7
 
 ;C EMIT             defer: c --                 Emit character to terminal (deferred)
 ;   DEFER EMIT
@@ -72,35 +60,19 @@ if PASS7
     head KEY,3,"KEY",dodefer,0,0
         defw usr_key
 
-endif ; PASS7
-
-if PASS1
-
 ;X EKEY             defer: -- u                 Get event code from terminal (deferred)
 ;   DEFER EKEY
     head EKEY,4,"EKEY",dodefer,0,0
         defw usr_ekey
-
-endif ; PASS1
-
-if PASS7
 
 ;C TYPE             defer: c-addr u --          Type string to terminal (deferred)
 ;   DEFER TYPE
     head TYPE,4,"TYPE",dodefer,0,0
         defw usr_type
 
-endif ; PASS7
-
-if PASS3
-
 ;C BL               -- char                     Space character
     head BL,2,"BL",docon,0,0
         defw $20
-
-endif ; PASS3
-
-if PASS4
 
 ;C SPACE            --                          Emit space to terminal
 ;   BL EMIT ;
@@ -114,10 +86,6 @@ if PASS4
         defw SPACE,ONEMINUS,BRANCH,SPCS1
 .SPCS2  defw DROP,EXIT
 
-endif ; PASS4
-
-if PASS5
-
 ;C #                ud1 -- ud2                  Convert 1 digit of output
 ;   BASE @ UD/MOD ROT >DIGIT HOLD ;
     head NUM,1,"#",docolon,0,0
@@ -129,10 +97,6 @@ if PASS5
     head NUMS,2,"#S",docolon,0,0
 .NUMS1  defw NUM,TWODUP,OR,ZEROEQUAL,QBRANCH,NUMS1
         defw EXIT
-
-endif ; PASS5
-
-if PASS6
 
 ;C SIGN             n --                        Add minus sign if n<0
 ;   0< IF 2D HOLD THEN ;
@@ -175,6 +139,4 @@ if PASS6
 ;   SWAP (.) (.R) ;
     head DOTR,2,".R",docolon,0,0
         defw SWOP,BRDOT,BRDOTR,EXIT
-
-endif ; PASS6
 

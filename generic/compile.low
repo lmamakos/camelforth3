@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Compiling words (low-level words)
 ; ======================================================================
 
-if PASS3
 
 ;C HERE             -- addr                     Returns dictionary pointer
 ;   DP @ ;
@@ -107,10 +106,6 @@ if PASS3
 .ccommn
         next
 
-endif ; PASS3
-
-if PASS4
-
 ;C [                --                          Enter interpretive state
 ;   0 STATE C! ; IMMEDIATE
     head LEFTBRACKET,1,"[",docode,1,leftbn-leftbf
@@ -141,10 +136,6 @@ if PASS4
       res 7,(hl)
       next
 
-endif ; PASS4
-
-if PASS5
-
 ;- LIT              -- x                        Fetch inline literal to stack
 ; This is the primtive compiled by LITERAL.
     nohead LIT,docode
@@ -157,10 +148,6 @@ if PASS5
         inc de
         innext          ; inline NEXT for speed
 
-endif ; PASS5
-
-if PASS1
-
 ;C >BODY            xt -- a-addr                Address of parameter field
 ;   3 + @ ;                     Z80 (3 byte CALL)
     head TOBODY,5,">BODY",docode,0,tobodn-tobodf
@@ -171,6 +158,7 @@ if PASS1
         ld b,(hl)
 .tobodn
         next
+
 
 ;- ,BRANCH          xt --                       Append a branch instruction
 ; xt is the branch operator to use, e.g. qbranch
@@ -289,10 +277,6 @@ endif ; WORDSET_FASTCODE
         pop bc
         next
 
-endif ; PASS1
-
-if PASS2
-
 ;C IMMEDIATE        --                          Make last definition immediate
     head IMMEDIATE,9,"IMMEDIATE",docode,0,0
         ld hl,(usr_latest)
@@ -306,20 +290,12 @@ if PASS2
         set 7,(hl)
         next
 
-endif ; PASS2
-
-if PASS5
-
 ;C EXECUTE          i*x xt -- j*x               Execute Forth word
     head EXECUTE,7,"EXECUTE",docode,0,0
         ld h,b          ; address of word -> HL
         ld l,c
         pop bc          ; get new TOS
         jp (hl)         ; go do Forth word
-
-endif ; PASS5
-
-if PASS0
 
 ;C CELL+            a-addr1 -- a-addr2          Add cell size
 ;   2 + ;
@@ -341,5 +317,3 @@ if PASS0
 .chplsf inc bc
 .chplsn
         next
-
-endif ; PASS0

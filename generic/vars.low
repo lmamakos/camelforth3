@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Variables & Constants (high-level words)
 ; ======================================================================
 
-if PASS2
 
 ;C BASE             -- a-addr                   Holds conversion radix
     head BASE,4,"BASE",docode,0,basen-basef
@@ -37,10 +36,6 @@ if PASS2
 .basen
         next
 
-endif ; PASS2
-
-if PASS3
-
 ;Z DP               -- a-addr                   Address of current dataspace pointer
 ;  CURDS @ ;
    head DP,2,"DP",docode,0,dpn-dpf
@@ -48,10 +43,6 @@ if PASS3
         ld bc,(usr_curds)
 .dpn
         next
-
-endif ; PASS3
-
-if PASS4
 
 ;- LP               -- a-addr                   Leave-stack pointer
     nohead LP,docode
@@ -64,10 +55,6 @@ if PASS4
         ld c,l
         next
 
-endif ; PASS4
-
-if PASS5
-
 ;X SOURCE-ID        -- sourceid                 Input source identifier
 ;   'SOURCE-ID @ ;
     head SOURCEID,9,"SOURCE-ID",docode,0,srcidn-srcidf
@@ -75,10 +62,6 @@ if PASS5
         ld bc,(usr_srcid)
 .srcidn
         next
-
-endif ; PASS5
-
-if PASS0
 
 ; Initial stack pointer
 
@@ -97,10 +80,6 @@ if PASS0
         ld b,(iy+usr_r0+1)
         next
 
-endif ; PASS0
-
-if PASS1
-
 ;Z UINIT            -- addr                     Initial values for user area
 ;   Unspecified values are ERASEd by COLD
     head UINIT,5,"UINIT",docode,0,uinitn-uinitf
@@ -108,10 +87,6 @@ if PASS1
         ld      bc,(uinitadd)
 .uinitn
         next
-
-endif ; PASS1
-
-if PASS6
 
 ;Z 0                -- 0                        Push 0 onto the stack
     head ZERO,1,"0",docode,0,zeron-zerof
@@ -134,6 +109,4 @@ if PASS6
         ld bc,-1
 .monen
         next
-
-endif ; PASS6
 

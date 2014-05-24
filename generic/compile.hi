@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Compiling words (high-level words)
 ; ======================================================================
 
-if PASS5
 
 ;C [']              --                          Find word & compile as literal
 ;   '  ,LIT ; IMMEDIATE
@@ -53,10 +52,6 @@ if PASS5
 .POST1  defw COMMAXT
 .POST2  defw EXIT
 
-endif ; PASS5
-
-if PASS2
-
 ;- ,CF              adrs --                     Append a code field
 ;   HERE !CF 3 ALLOT ;  Z80 VERSION (3 bytes)
     nohead COMMACF,docolon
@@ -73,18 +68,10 @@ if PASS2
         defw LIT,docolon,LATEST,FETCH,NFATOCFA
         defw STORECF,LIT,-2,ALLOT,EXIT
 
-endif ; PASS2
-
-if PASS4
-
 ;C RECURSE          --                          Recurse current definition
 ;   LATEST @ NFA>CFA ,XT ; IMMEDIATE
     head RECURSE,7,"RECURSE",docolon,1,0
         defw LATEST,FETCH,NFATOCFA,COMMAXT,EXIT
-
-endif ; PASS4
-
-if PASS0
 
 ;C ALIGN            --                          Align HERE
     head ALIGN,5,"ALIGN",docolon,1,0
@@ -94,27 +81,17 @@ if PASS0
     head ALIGNED,7,"ALIGNED",docolon,1,0
         defw EXIT
 
-endif ; PASS0
-
-if PASS1
-
 ;C CHARS            n1 -- n2                    Chars->adresss units
     head CHARS,5,"CHARS",docolon,1,0
         defw EXIT
 
-endif ; PASS1
-
-if PASS3
-
-;X UNUSED	-- u		; unused space in current dataspace
-;   CURDS @ DPS 4 + = IF  8000  ELSE  C000  THEN
+;X UNUSED           -- u                        Unused space in current dataspace
+;   DP DPS - unusedend + @
 ;   HERE - ;
     head UNUSED,6,"UNUSED",docolon,0,0
-	defw CURDS,FETCH,LIT,usr_dps+4,EQUAL
-	defw QBRANCH,unuse1
-	defw LIT,$8000,BRANCH,unuse2
-.unuse1 defw LIT,$0C000
-.unuse2 defw HERE,MINUS,EXIT
+        defw DP,LIT,usr_dps,MINUS,LIT,unusedend,PLUS,FETCH
+        defw HERE,MINUS,EXIT
 
-endif ; PASS3
+.unusedend
+        defw region0_end,region1_end,region2_end
 

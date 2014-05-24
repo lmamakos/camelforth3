@@ -57,14 +57,11 @@ define  WORDSET_REGIONS         ; code/data regions
 ; Further extras
 ; ======================================================================
 
-define  Z88_OZFEATURES          ; Requires WORDSET_ZSTRING
-define  Z88_GRAPHICS            ; Requires Z88_OZFEATURES & WORDSET_TRIG
-define  Z88_WINDOWS
-define  Z88_FARMEM
-define  Z88_PACKAGES
+;  Define this if you are providing an "extras.asm" options file (see
+;  the Z88 one for an example)
 
-; Define this to build a non-working test binary to check size
-;define Z88_BINSIZER
+define EXTRAS_FILE
+
 
 ; ======================================================================
 ; DO NOT MODIFY BEYOND HERE
@@ -79,328 +76,84 @@ module cfproject
 
         defm    "options.asm"&$0d&$0a
         defm    "startup.dep"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
+        defm    "userinit.dep"&$0d&$0a
         defm    "compile.hi"&$0d&$0a
         defm    "compile.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "compile.hi"&$0d&$0a
-        defm    "compile.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "compile.hi"&$0d&$0a
-        defm    "compile.low"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
+        defm    "defining.hi"&$0d&$0a
+        defm    "defining.low"&$0d&$0a
+        defm    "except.hi"&$0d&$0a
+        defm    "except.low"&$0d&$0a
+        defm    "io.hi"&$0d&$0a
+        defm    "io.low"&$0d&$0a
+        defm    "io.dep"&$0d&$0a
+        defm    "maths.hi"&$0d&$0a
+        defm    "maths.low"&$0d&$0a
+        defm    "memory.hi"&$0d&$0a
+        defm    "memory.low"&$0d&$0a
+        defm    "misc.hi"&$0d&$0a
+        defm    "parser.hi"&$0d&$0a
+        defm    "parser.low"&$0d&$0a
+        defm    "parser.dep"&$0d&$0a
+        defm    "stack.low"&$0d&$0a
+        defm    "stack.hi"&$0d&$0a
+        defm    "structs.hi"&$0d&$0a
+        defm    "structs.low"&$0d&$0a
+        defm    "vars.hi"&$0d&$0a
+        defm    "vars.low"&$0d&$0a
+if WORDSET_FACILITY
+        defm    "facility.dep"&$0d&$0a
+endif
+if WORDSET_SEARCHORDER
+        defm    "search.hi"&$0d&$0a
+        defm    "search.low"&$0d&$0a
+endif
+if WORDSET_STRING
+        defm    "string.hi"&$0d&$0a
+        defm    "string.low"&$0d&$0a
+endif
+if WORDSET_TOOLS
         defm    "tools.hi"&$0d&$0a
+endif
+if WORDSET_FILE
+        defm    "file.hi"&$0d&$0a
+        defm    "file.dep"&$0d&$0a
+endif
+if WORDSET_BLOCK
+        defm    "block.hi"&$0d&$0a
+        defm    "block.low"&$0d&$0a
+endif
+if WORDSET_FASTCODE
         defm    "fastcode.hi"&$0d&$0a
         defm    "fastcode.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "fastcode.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
+endif
+if WORDSET_MULTI
         defm    "multi.hi"&$0d&$0a
         defm    "multi.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "multi.hi"&$0d&$0a
-        defm    "multi.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "multi.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-        defm    "ozsupport.z88"&$0d&$0a      
-        defm    "io.hi"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "ozsupport.z88"&$0d&$0a      
-	defm	"pass0.asm"&$0d&$0a
+endif
+if WORDSET_ZSTRING
         defm    "zstring.hi"&$0d&$0a
         defm    "zstring.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "zstring.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
         defm    "zstring.dep"&$0d&$0a
-        defm    "ozfeats.z88"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-        defm    "facility.dep"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "facility.dep"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "io.low"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "facility.dep"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "facility.dep"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "facility.dep"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "parser.dep"&$0d&$0a
-        defm    "windows.z88"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "ozfeats.z88"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "file.dep"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "file.dep"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "file.dep"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "file.dep"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "file.dep"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "regions.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "compile.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-
-	defm	"pass0.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass6.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass7.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass8.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"pass9.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-	defm	"passA.asm"&$0d&$0a
-        defm    "userinit.dep"&$0d&$0a
-
-	defm	"pass1.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "ozfeats.z88"&$0d&$0a
-        defm    "graphics.z88"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "windows.z88"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "windows.z88"&$0d&$0a
-        defm    "random.dep"&$0d&$0a
-        defm    "random.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "tools.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "tools.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "farmem.z88"&$0d&$0a
-        defm    "packages.z88"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "file.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "parser.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "file.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "block.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "block.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "block.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "block.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "block.low"&$0d&$0a
-        defm    "block.hi"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "fastcode.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "regions.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-	defm	"pass6.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "block.hi"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-	defm	"pass7.asm"&$0d&$0a
-        defm    "vars.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "maths.hi"&$0d&$0a
-        defm    "maths.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "maths.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
+endif
+if WORDSET_TRIG
         defm    "trig.hi"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-        defm    "stack.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "maths.hi"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "io.dep"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-        defm    "maths.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "io.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "io.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "io.low"&$0d&$0a
-	defm	"pass6.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "io.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "compile.low"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "search.hi"&$0d&$0a
-        defm    "search.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "search.hi"&$0d&$0a
-        defm    "search.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "search.hi"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "string.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "parser.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "except.low"&$0d&$0a
-        defm    "except.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "except.low"&$0d&$0a
-        defm    "except.hi"&$0d&$0a
-	defm	"pass6.asm"&$0d&$0a
-        defm    "parser.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
+endif
+if WORDSET_RANDOM
+        defm    "random.hi"&$0d&$0a
+        defm    "random.dep"&$0d&$0a
+endif
+if WORDSET_REGIONS
         defm    "regions.low"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "defining.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "defining.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "defining.hi"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "compile.hi"&$0d&$0a
-        defm    "compile.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "defining.hi"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "compile.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "structs.hi"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "structs.hi"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "structs.hi"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "structs.hi"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "structs.hi"&$0d&$0a
-        defm    "maths.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "memory.hi"&$0d&$0a
-        defm    "stack.hi"&$0d&$0a
-        defm    "misc.hi"&$0d&$0a
-        defm    "string.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "memory.hi"&$0d&$0a
-	defm	"pass0.asm"&$0d&$0a
-        defm    "defining.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "defining.hi"&$0d&$0a
-	defm	"pass7.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass8.asm"&$0d&$0a
-        defm    "io.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "misc.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "memory.hi"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "string.hi"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "tools.hi"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "misc.hi"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "compile.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "defining.low"&$0d&$0a
-        defm    "stack.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "maths.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-	defm	"pass6.asm"&$0d&$0a
-        defm    "vars.low"&$0d&$0a
-	defm	"pass2.asm"&$0d&$0a
-        defm    "maths.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "structs.low"&$0d&$0a
-	defm	"pass3.asm"&$0d&$0a
-        defm    "maths.low"&$0d&$0a
-	defm	"pass4.asm"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-	defm	"pass1.asm"&$0d&$0a
-        defm    "string.low"&$0d&$0a
-	defm	"pass5.asm"&$0d&$0a
-        defm    "memory.low"&$0d&$0a
-
-        defm    "romheader.z88"&$0d&$0a
-
+endif
 
 endif ; BUILD_PRJFILE
 
 
+if EXTRAS_FILE
+        include "extras.asm"
+endif
+
 if BUILD_PRJFILE
         defm    "finishup.low"&$0d&$0a
 endif
-
-
-
 

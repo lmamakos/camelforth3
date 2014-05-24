@@ -33,7 +33,7 @@
 ; ======================================================================
 
         defc    cforigin=$c000                  ; ORG address
-        defc    cfissue=$07                     ; CamelForth issue (BCD, $00-$99)
+        defc    cfissue=$00                     ; CamelForth issue (BCD, $00-$99)
         ; NB: The single-digit CamelForth version number, cfver, is defined
         ;     in generic/parser.low - the full displayed version number will
         ;     be:  cfver.cfissue
@@ -85,15 +85,6 @@
 
 defvars $2000 {
         farmem          ds.b    233             ; far memory management
-
-        usr_blockids    ds.w    4               ; file IDs for block mappings
-        usr_srcid       ds.w    1
-        usr_source      ds.w    2               ; 2 cells
-        usr_in          ds.w    1
-        usr_blk         ds.w    1
-	usr_basegr	ds.p	1
-        usr_seed        ds.w    1
-
         userst          ds.b    1               ; start of uservars
 }
 

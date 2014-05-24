@@ -25,7 +25,6 @@ if WORDSET_FASTCODE
 ; CamelForth: Fast code compilation (high-level words)
 ; ======================================================================
 
-if PASS0
 
 ;Z FCODE            "<spaces>name" -- cfa       Create "fast" code definition
 ;   CODE HERE ;
@@ -52,10 +51,6 @@ else ; WORDSET_TOOLS
 endif ; WORDSET_TOOLS
         defw EXIT
 
-endif ; PASS0
-
-if PASS1
-
 ;Z {                --                          Start inlining fast code
 ;    1 usr_fastcomp C!
 ;    HERE CELL+ , ; IMMEDIATE
@@ -70,6 +65,5 @@ if PASS1
         defw ZERO,LIT,usr_fastcomp,CSTORE
         defw LIT,$cd,CCOMMA,LIT,BRENDFAST,COMMA,EXIT
 
-endif ; PASS1
 
 endif ; WORDSET_FASTCODE

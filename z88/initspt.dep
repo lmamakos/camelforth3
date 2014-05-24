@@ -33,7 +33,5 @@
 ; For the Z88, we only need any if the graphics option is selected
 
 ;if Z88_GRAPHICS
-if PASS9
         defb 0          ; usr_gbounds
-endif ; PASS9
 ;endif

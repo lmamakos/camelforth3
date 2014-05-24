@@ -30,8 +30,6 @@
 ; native set and ASCII where appropriate.
 
 
-if PASS4
-
 ; ======================================================================
 ; CR    : this should cause a new line of output to be started
 ;         and is usually achieved by EMITing a CR and/or LF character 
@@ -42,9 +40,6 @@ if PASS4
     head CRR,2,"CR",docolon,0,0
         defw LIT,$0d,EMIT,LIT,$0a,EMIT,EXIT
 
-endif ; PASS4
-
-if PASS3
 
 ; ======================================================================
 ; CINIT : this should clear the standard output device
@@ -64,9 +59,6 @@ else ; Z88_WINDOWS
         defw TYPE,EXIT
 endif ; Z88_WINDOWS
 
-endif ; PASS3
-
-if PASS2
 
 ; ======================================================================
 ; EKEYS : this should wait for a single keyboard "event", returning as
@@ -103,10 +95,6 @@ if PASS2
         pop hl          ; discard return address
         ld bc,256
         next
-
-endif ; PASS2
-
-if PASS1
 
 if WORDSET_MULTI
 
@@ -147,9 +135,6 @@ if WORDSET_MULTI
 
 endif ; WORDSET_MULTI
 
-endif ; PASS1
-
-if PASS0
 
 ; ======================================================================
 ; CEMIT :       emit a character to standard output
@@ -189,6 +174,7 @@ if PASS0
         defc    out_char_left = 8       ; non-destructive move cursor left
         defc    out_char_right = 9      ; non-destructive move cursor right
 
+
 ;Z CEMIT            c --                        Output character to standard output
     head CEMIT,5,"CEMIT",docode,0,cemtn-cemtf
 .cemtf  ld a,c          ; A=TOS
@@ -211,10 +197,6 @@ if PASS0
         pop bc          ; get new TOS
 .ctypen
         next
-
-endif ; PASS0
-
-if PASS5
 
 ;Z ACCEPT           caddr +n|-n -- +n'          Get line from terminal
 ;   INACC? C@ ROT ROT 1 INACC? C!       If n<0, uses current contents of buffer
@@ -282,7 +264,7 @@ endif
         ld a,b
         and a
         ld a,c
-        jr nz,cacot2
+        jr nz,cacoth
         cp in_char_cr
         jp z,cacend             ; out of loop if CR
         cp 32
@@ -335,11 +317,7 @@ if SOFTWARE_CURSOR
 endif
         ld de,caccA
         jp EKEY                 ; next key and loop back
-.cacdel 
-
-.cacoth cp 8
-        jp nz,cacevt
-        pop bc
+.cacdel pop bc
         ld a,b
         or c
         jr z,cacclp             ; do nothing if pos=0
@@ -375,74 +353,88 @@ endif
         pop hl
         inc hl
         jr enddel
-.cacot2	cp 508-256
-	jr z,cac508
-	cp 509-256
-	jr z,cac509
-	cp 500-256
-	jr z,cac500
-	cp 501-256
-	jr z,cac501
-	and a
-	jr nz,cacevt
+.cacoth ld hl,in_char_del
+        and a
+        sbc hl,bc
+        jr z,cacdel
+        ld hl,in_char_left
+        and a
+        sbc hl,bc
+        jr z,cac508
+        ld hl,in_char_right
+        and a
+        sbc hl,bc
+        jr z,cac509
+        ld hl,in_char_home
+        and a
+        sbc hl,bc
+        jr z,cac500
+        ld hl,in_char_end
+        and a
+        sbc hl,bc
+        jr z,cac501
+        ld hl,in_char_preempt
+        and a
+        sbc hl,bc
+        jr nz,cacevt
 .cac256 pop bc
-	ld de,cacc34
-	jp BRACCMAIL		; DROP (ACC_MAIL)
-.cac501	pop bc			; BC=pos
-	pop de			; DE=addr
-	pop hl			; HL=curlen
-	push hl
-	push de
-	push hl			; S: maxlen curlen addr curlen
-	and a
-	sbc hl,bc
-	ld c,9
-	call memit		; move cursor right
-	jr cacpop
-.cac500	pop hl
-	ld c,8
-	call memit		; move cursor left
-	ld bc,0
-	jr cacclp
+        ld de,cacc34
+        jp BRACCMAIL            ; DROP (ACC_MAIL)
+.cac501 pop bc                  ; BC=pos
+        pop de                  ; DE=addr
+        pop hl                  ; HL=curlen
+        push hl
+        push de
+        push hl                 ; S: maxlen curlen addr curlen
+        and a
+        sbc hl,bc
+        ld c,out_char_right
+        call memit              ; move cursor right
+        jr cacpop
+.cac500 pop hl
+        ld c,out_char_left
+        call memit              ; move cursor left
+        ld bc,0
+        jp cacclp
 .cac508 pop bc
-	ld a,b
-	or c
-	jr z,cacclp
-	dec bc
-	ld a,8
-	include "charout.frg"
-	jr cacclp
-.cac509	pop bc			; BC=pos
-	pop de			; DE=addr
-	pop hl			; HL=curlen
-	push hl
-	push de
-	and a
-	sbc hl,bc
-	jr c,dcaclp
-	jr z,dcaclp
-	inc bc
-	ld a,9
-	include "charout.frg"
-.dcaclp	jp cacclp
-.cacevt	xor a
-	ld (usr_inaccept),a	
-	ld de,cacc335
-	jp BRACCEVT		; (ACC_EVT) and loop back
-.cacend	pop bc			; BC=pos
-	pop af
-	pop hl			; HL=curlen
-	pop af
-	push hl
-	and a
-	sbc hl,bc		; HL=curlen-pos
-	ld c,9
-	call memit		; get to end of line
-	pop bc			; BC=curlen
-	pop hl			; L=original INACCEPT
-	ld a,l
-	ld (usr_inaccept),a	; reset INACCEPT
-	jp EXIT
+        ld a,b
+        or c
+        jp z,cacclp
+        dec bc
+        ld a,8
+        include "charout.frg"
+        jp cacclp
+.cac509 pop bc                  ; BC=pos
+        pop de                  ; DE=addr
+        pop hl                  ; HL=curlen
+        push hl
+        push de
+        and a
+        sbc hl,bc
+        jr c,dcaclp
+        jr z,dcaclp
+        inc bc
+        ld a,out_char_right
+        include "charout.frg"
+.dcaclp jp cacclp
+.cacevt xor a
+        ld (usr_inaccept),a     
+        ld de,cacc335
+        jp BRACCEVT             ; (ACC_EVT) and loop back
+.cacend pop bc                  ; BC=pos
+        pop af
+        pop hl                  ; HL=curlen
+        pop af
+        push hl
+        and a
+        sbc hl,bc               ; HL=curlen-pos
+        ld c,out_char_right
+        call memit              ; get to end of line
+        pop bc                  ; BC=curlen
+        pop hl                  ; L=original INACCEPT
+        ld a,l
+        ld (usr_inaccept),a     ; reset INACCEPT
+        jp EXIT
 
 ; Subroutine to emit HL repetitions of char in C
 
@@ -453,6 +445,3 @@ endif
         include "charout.frg"
         dec hl
         jr memit
-
-endif ; PASS5
-

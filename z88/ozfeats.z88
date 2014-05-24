@@ -23,7 +23,6 @@
 ; CamelForth: OZ Special Features (Z88-specific)
 ; ======================================================================
 
-if PASS0
 
 ;Z CHECKMAIL        c-addr -- c-addr n t | f    Check for mail
     head CHECKMAIL,9,"CHECKMAIL",docode,0,endmail-chkmail
@@ -57,10 +56,6 @@ if PASS0
 .smailn
         next
 
-endif ; PASS0
-
-if PASS1
-
 ;Z *CLI             c-addr n --                 Invoke the CLI
     head STARCLI,4,"*CLI",docolon,0,0
         defw SWOP,OVER,STRTONUL,dostarcli
@@ -85,10 +80,6 @@ if PASS1
         pop bc          ; get new TOS
         jp EXIT
 
-endif ; PASS1
-
-if PASS2
-
 ;Z EXP?             -- flag                     Is this Z88 expanded?
      head EXPQ,4,"EXP?",docode,0,notexp-expqf
 .expqf  push ix
@@ -105,6 +96,4 @@ if PASS2
         dec bc
 .notexp
         next
-
-endif ; PASS2
 

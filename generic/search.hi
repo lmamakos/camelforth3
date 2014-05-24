@@ -25,7 +25,6 @@ if WORDSET_SEARCHORDER
 ; CamelForth: ANS Search-Order (& Extension) wordsets (high-level words)
 ; ======================================================================
 
-if PASS0
 
 ;- NEXTLIST         -- a-addr                   Next available wid
     nohead NEXTLIST,docon
@@ -38,10 +37,6 @@ if PASS0
 ;X FORTH-WORDLIST   -- wid                      Wordlist ID for all FORTH words
     head FORTHWORDLIST,14,"FORTH-WORDLIST",docon,0,0
         defw usr_forth
-
-endif ; PASS0
-
-if PASS1
 
 ;X WORDLIST         -- wid                      Get new wordlist ID
 ;   NEXTLIST @
@@ -126,9 +121,6 @@ if PASS1
 .order1 defw CRR,UDOT,BRSTEP,order1
 .order2 defw GETCURRENT,UDOT,EXIT
 
-endif ; PASS1
-
-if PASS2
 
 ;Z VOCABULARY       "<spaces>name" --           Create new vocabulary
 ;   NSDS WORDLIST CREATE ,
@@ -149,6 +141,5 @@ endif ; WORDSET_REGIONS
     head FORTH,5,"FORTH",dovoc,0,0
         defw usr_forth
 
-endif ; PASS2
 
 endif ; WORDSET_SEARCHORDER

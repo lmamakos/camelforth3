@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Exception handling (high-level words)
 ; ======================================================================
 
-if PASS0
 
 ;X CATCH            i*x xt -- j*x 0 | i*x n     Execute word, catching errors
 ;   SP@ >R  LP @ >R  HANDLER @ >R
@@ -58,10 +57,6 @@ if PASS0
     head ABORT,5,"ABORT",docolon,0,0
         defw MINUSONE,THROW     ; THROW never returns
 
-endif ; PASS0
-
-if PASS1
-
 ;- ?ABORT           f c-addr u --               Conditionally abort & print message
 ;   ABORT"S 2! IF  -2 THROW  THEN ;
     nohead QABORT,docolon
@@ -76,6 +71,3 @@ if PASS1
         defw SQUOTE
         defw LIT,QABORT,COMMAXT
         defw EXIT
-
-endif ; PASS1
-

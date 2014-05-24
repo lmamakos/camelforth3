@@ -31,9 +31,6 @@ ONLY FORTH ALSO MACROS
 0 VALUE elink
 0 VALUE savedlink
 0 VALUE savedelink
-0 VALUE pass
-0 VALUE nestlevel
-1 VALUE enabled
 VARIABLE #line
 CREATE linebuffer 258 ALLOT
 CREATE p1 32 ALLOT
@@ -67,7 +64,6 @@ CREATE p6 32 ALLOT
     0= IF  ." Too many parameters in line " #line @ . ABORT  THEN ;
 
 : putline ( c-addr u -- )
-    enabled 0= IF  2DROP EXIT  THEN
     outfile WRITE-LINE THROW ;
 
 : getline ( -- c-addr u f )
@@ -97,11 +93,6 @@ CREATE p6 32 ALLOT
     THEN
     2DROP ;
 
-: getpass ( -- pass -1 | 0 )
-    p1 getparam         \ passname
-    p1 COUNT 1- S" PASS" COMPARE 0=
-    DUP IF  p1 COUNT 1- + C@ [CHAR] 0 - SWAP  THEN ;
-
 \ The macros
 
 MACROS DEFINITIONS
@@ -128,7 +119,6 @@ MACROS DEFINITIONS
     endm-exc THROW ;
 
 : envhead
-    enabled 0= IF  endm-exc THROW  THEN
     p1 getparam         \ namelength
     p2 getparam         \ name
     p3 getparam         \ size
@@ -144,7 +134,6 @@ MACROS DEFINITIONS
     endm-exc THROW ;
     
 : head
-    enabled 0= IF  endm-exc THROW  THEN
     p1 getparam         \ label
     p2 getparam         \ namelength 
     p3 getparam         \ name
@@ -184,32 +173,6 @@ MACROS DEFINITIONS
           THEN
     S" defc enddict = cforigin + ASMPC" putline
     endm-exc THROW ;
-
-: define
-    getpass IF  TO pass  THEN
-    undef-exc THROW ;
-
-: undef
-    getpass
-    IF  pass =
-        IF  -1 TO pass  THEN
-    THEN
-    undef-exc THROW ;
-
-: if
-    getpass [ FORTH ] IF [ MACROS ] pass = TO enabled
-                0 TO nestlevel
-            ELSE  nestlevel 1+ TO nestlevel
-            THEN
-    undef-exc THROW ;
-
-: endif
-    nestlevel ?DUP
-    [ FORTH ] IF [ MACROS ]  1- TO nestlevel
-    ELSE  enabled 0=
-          [ FORTH ] IF [ MACROS ]  TRUE TO enabled endm-exc THROW  THEN
-    THEN
-    undef-exc THROW ;
 
 \ The file processing words
 

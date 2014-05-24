@@ -25,7 +25,6 @@ if WORDSET_STRING
 ; CamelForth: ANS String (& Extension) wordsets (low-level words)
 ; ======================================================================
 
-if PASS0
 
 ;X /STRING          a u n -- a+n u-n            Trim string
 ;   ROT OVER + ROT ROT - ;
@@ -40,10 +39,6 @@ if PASS0
         ld c,l
 .slstrn
         next
-
-endif ; PASS0
-
-if PASS1
 
 ;X SEARCH           a1 u1 a2 u2 -- a3 u3 flag   Search string for substring
     head SEARCH,6,"SEARCH",docode,0,0
@@ -112,6 +107,5 @@ if PASS1
 .search6
         next
 
-endif ; PASS1
 
 endif ; WORDSET_STRING

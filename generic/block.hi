@@ -25,7 +25,6 @@ if WORDSET_BLOCK
 ; CamelForth: ANS Block (& Extension) wordsets (high-level words)
 ; ======================================================================
 
-if PASS3
 
 ; User variables (initially zero)
 ;  'BUFFER              ; address of block buffer data structure or zero
@@ -46,17 +45,9 @@ if PASS3
     nohead NUMBUFS,docon
         defw usr_numbufs
 
-endif ; PASS3
-
-if PASS2
-
 ;X BLK              -- a-addr                   Input source block
     head BLK,3,"BLK",docon,0,0
         defw usr_blk
-
-endif ; PASS2
-
-if PASS4
 
 ; 1-4 block buffers are allocated in RAM with BLKS. EMPTY-BUFFERS is used by
 ; BLKS and COLD to initialise the structure.
@@ -89,10 +80,6 @@ if WORDSET_REGIONS
         defw CURDS,STORE
 endif ; WORDSET_REGIONS
         defw EMPTYBUFFERS,EXIT
-
-endif ; PASS4
-
-if PASS0
 
 ; Four block mappings are available, with n as follows:
 ;  n=0  blocks     1...4096
@@ -135,10 +122,6 @@ if PASS0
         defw LIT,1024,UMSTAR,RFETCH,REPOSITIONFILE,THROW
         defw RFROM
         defw EXIT
-
-endif ; PASS0
-
-if PASS1
 
 ;X SAVE-BUFFERS     --                          Save buffers to disk
 ;   BLOCKS? 
@@ -190,6 +173,5 @@ if PASS1
 .thru1  defw II,LOAD,XLOOP,thru1
         defw EXIT
 
-endif ; PASS1
 
 endif ; WORDSET_BLOCK

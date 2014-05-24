@@ -23,41 +23,33 @@
 ; CamelForth: Base System: Miscellaneous (high-level words)
 ; ======================================================================
 
-if PASS1
 
 ;Z (COLD)           defer: --                   Cold start action
 ;   DEFER (COLD)
     head BRCOLD,6,"(COLD)",dodefer,0,0
         defw usr_cold
 
-endif ; PASS1
-
-if PASS2
-
 ;Z COLD             --                          Cold start Forth system
 ;   R0 RP! TERMINAL UP!
-;   U0 128 ERASE BLOCKID 23 ERASE EMPTY-BUFFERS erase all user vars (2 lots)
-;   UINIT U0 #INIT CMOVE			init user area
+;   U0 userend-userst ERASE EMPTY-BUFFERS
+;   UINIT U0 #INIT CMOVE                        init user area
 ;   S0 SP! L0 LP ! 1 #TASKS !
-;   (COLD) BYE ;		cold start, exit to operating system if returns
+;   (COLD) COLD ;               ; should never return from (COLD), but if so just loop
     head COLD,4,"COLD",docode,0,0
-	ld ix,usr_rstacktop	; RP for terminal task - must do before docolon
-	ld iy,pertask_start	; UP for terminal task
-	call docolon
-	defw U0,LIT,128,ERASE
+        ld ix,usr_rstacktop     ; RP for terminal task - must do before docolon
+        ld iy,pertask_start     ; UP for terminal task
+        call docolon
+        defw U0,LIT,userend-userst,ERASE
 if WORDSET_BLOCK
-	defw BLOCKID,LIT,23,ERASE,EMPTYBUFFERS
+        defw EMPTYBUFFERS
 endif ; WORDSET_BLOCK
         defw UINIT,U0,NINIT,CMOVE
-	defw S0,SPSTORE,LIT,usr_rstackbot,LP,STORE
+        defw S0,SPSTORE,LIT,usr_rstackbot,LP,STORE
 if WORDSET_MULTI
-	defw ONE,NUMTASKS,STORE
+        defw ONE,NUMTASKS,STORE
 endif ; WORDSET_MULTI
-	defw BRCOLD,BYE
+        defw BRCOLD,COLD
 
-endif ; PASS2
-
-if PASS0
 
 ;Z ENVVAR           i*x n "<spaces>name" --     Create new environment variable
 ;   BL WORD DUP C@ 1+ CHARS ALLOT
@@ -102,6 +94,4 @@ if PASS0
         defw DROP,TRUE,EXIT
 .ENVQ4  defw BRANCH,ENVQ2
 .ENVQ5  defw RFROM,DROP,TWODROP,FALSE,EXIT
-
-endif ; PASS0
 

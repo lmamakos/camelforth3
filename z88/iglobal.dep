@@ -36,16 +36,16 @@ defvars usr_idepglobal {
 
 ; List your user variables here
 
-;        usr_quit        ds.w    1
-;        usr_draw        ds.w    1
-;        usr_esc         ds.w    1
-;        usr_hole        ds.w    2               ; 2 cells
+        usr_quit        ds.w    1
+        usr_draw        ds.w    1
+        usr_esc         ds.w    1
+        usr_hole        ds.w    2               ; 2 cells
 ;if Z88_PACKAGES
-;        usr_pkgmia      ds.w    1
-;        usr_pkgerr      ds.w    1
+        usr_pkgmia      ds.w    1
+        usr_pkgerr      ds.w    1
 ;endif
 ;if Z88_WINDOWS
-;        usr_pw          ds.w    1
+        usr_pw          ds.w    1
 ;endif
 
 ; Don't modify beyond here

@@ -23,7 +23,6 @@
 ; CamelForth: Base System: Defining words (high-level words)
 ; ======================================================================
 
-if PASS1
 
 ;C CREATE           "<spaces>name" --           Create an empty definition
 ;   CURDS @ CURNS @ CURDS !    save dataspace, set to namespace
@@ -56,10 +55,6 @@ if WORDSET_REGIONS
 endif ; WORDSET_REGIONS
         defw HERE,SWOP,STORE,EXIT
 
-endif ; PASS1
-
-if PASS2
-
 ;- (DOES>)          --                          Run-time action of DOES>
 ;   R>              adrs of headless DOES> def'n
 ;   LATEST @ NFA>CFA    code field to fix up
@@ -75,10 +70,6 @@ if PASS2
         defw LIT,XDOES,COMMAXT
         defw LIT,dodoes,COMMACF,EXIT
 
-endif ; PASS2
-
-if PASS1
-
 ;C VARIABLE         "<spaces>name" --           Create a variable
 ;   CURDS @ RAM                 ; save current dataspace, change to RAM
 ;   CREATE 1 CELLS ALLOT
@@ -92,10 +83,6 @@ if WORDSET_REGIONS
         defw CURDS,STORE
 endif ; WORDSET_REGIONS
         defw EXIT
-
-endif ; PASS1
-
-if PASS3
 
 ;C :                "<spaces>name" --           Begin a colon definition
 ;   NSDS CREATE HIDE 1 STATE ! !COLON ;
@@ -124,10 +111,6 @@ if WORDSET_FASTCODE
 endif ; WORDSET_FASTCODE
         defw EXIT
 
-endif ; PASS3
-
-if PASS0
-
 ;X :NONAME          "<spaces>name" -- xt        Begin unnamed colon definition
 ;   NSDS
 ;   HERE docolon ,CF            get execution token, setup code field
@@ -138,10 +121,6 @@ if WORDSET_REGIONS
 endif ; WORDSET_REGIONS
         defw HERE,LIT,docolon,COMMACF
         defw ONE,STATE,STORE,EXIT       
-
-endif ; PASS0
-
-if PASS4
 
 ;X TO               x "<spaces>name" --         Set a value
 ;   ' >BODY STATE C@ IF  ,LIT POSTPONE !
@@ -158,6 +137,3 @@ if PASS4
 ;   POSTPONE TO ; IMMEDIATE
     head IS,2,"IS",docode,1,0
         jp TO
-
-endif ; PASS4
-

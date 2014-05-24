@@ -28,16 +28,11 @@ if WORDSET_STRING
 ; The following string words are used by the base system and so are
 ; not included here:  -TRAILING  CMOVE  CMOVE>
 
-if PASS1
 
 ;X BLANK            caddr u --                  Fill memory with spaces
 ;   BL FILL ;
     head BLANK,5,"BLANK",docolon,0,0
         defw BL,FILL,EXIT
-
-endif ; PASS1
-
-if PASS0
 
 ;X COMPARE          caddr1 u1 caddr2 u2 -- n    String compare
 ;   ROT 2DUP UMIN >R
@@ -61,6 +56,5 @@ if PASS0
         defw DUP,CCOMMA
         defw TOR,HERE,RFETCH,CMOVE,RFROM,ALLOT,EXIT
 
-endif ; PASS0
 
 endif ; WORDSET_STRING

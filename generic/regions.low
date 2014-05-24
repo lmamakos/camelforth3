@@ -25,7 +25,6 @@ if WORDSET_REGIONS
 ; CamelForth: Regions & dataspaces (low-level words)
 ; ======================================================================
 
-if PASS1
 
 ;- CURNS            -- a-addr                   Holds current name/codespace pointer
    nohead CURNS,docon
@@ -34,10 +33,6 @@ if PASS1
 ;- CURDS            -- a-addr                   Holds current dataspace pointer
    nohead CURDS,docon
         defw usr_curds
-
-endif ; PASS1
-
-if PASS0
 
 ;Z RAM              --                          Use RAM dataspace
 ;   DPS CURDS ! ;
@@ -63,10 +58,6 @@ if PASS0
 .rom1n
         next
 
-endif ; PASS0
-
-if PASS2
-
 ;Z NS               --                          Set code/namespace to current dataspace
 ;   CURDS @ CURNS ! ;   
     head NS,2,"NS",docode,0,nspacn-nspacf
@@ -88,6 +79,5 @@ if PASS2
         ld bc,-4093
         jp THROW                ; exception -4093 if not the same
 
-endif ; PASS2
 
 endif ; WORDSET_REGIONS

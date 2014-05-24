@@ -32,7 +32,6 @@ if WORDSET_TOOLS
 ; The non-standard words FWORDS and NEXT are also only available if
 ; this wordset is included.
 
-if PASS3
 
 ;X .S               --                          Print stack contents
 ;   SP@ S0 - IF
@@ -50,9 +49,6 @@ if PASS3
     head QUESTION,1,"?",docolon,0,0
         defw FETCH,DOT,EXIT
 
-endif ; PASS3
-
-if PASS0
 
 ;X CODE             "<spaces>name" --           Create code definition
 ;   NSDS CREATE -5 ALLOT ;
@@ -69,9 +65,6 @@ endif ; WORDSET_REGIONS
         defw LIT,$0C3,CCOMMA
         defw LIT,next_code,COMMA,EXIT
 
-endif ; PASS0
-
-if PASS1
 
 ; We define WORDS in terms of FWORDS, which lists words within
 ; a defined range of "fast" code lengths. All fast words can be listed with
@@ -140,15 +133,11 @@ endif ; Z88_WINDOWS
         defm 5&"words"
         defw TYPE,EXIT
 
-endif ; PASS1
-
-if PASS2
 
 ;X WORDS            --                          List words in dictionary
 ;    128 0 FWORDS ;
      head WORDS,5,"WORDS",docolon,0,0
          defw LIT,128,ZERO,FWORDS,EXIT
 
-endif ; PASS2
 
 endif ; WORDSET_TOOLS

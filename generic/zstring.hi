@@ -25,15 +25,10 @@ if WORDSET_ZSTRING
 ; CamelForth: Null-terminated string handling (high-level words)
 ; ======================================================================
 
-if PASS0
 
 ;Z 0PAD             -- addr                     Null-terminated string scratch area
     head ZEROPAD,4,"0PAD",docon,0,0
         defw usr_zpad
-
-endif ; PASS0
-
-if PASS1
 
 ;- (0")             -- c-addr                   Run-time action of 0"
 ;   R> COUNT OVER SWAP + ALIGNED >R ;
@@ -49,6 +44,5 @@ if PASS1
         defw DUP,CFETCH,ONEPLUS,SWOP,CSTORE
         defw ZERO,CCOMMA,EXIT
 
-endif ; PASS1
 
 endif ; WORDSET_ZSTRING
