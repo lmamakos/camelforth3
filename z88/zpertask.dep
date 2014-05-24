@@ -34,7 +34,7 @@ defvars usr_zdeppertask {
 ; List your user variables here
 
 ;if Z88_GRAPHICS
-        usr_coords      ds.w    2               ; 2 cells
+;        usr_coords      ds.w    2               ; 2 cells
 ;endif
 
 ; Don't modify beyond here

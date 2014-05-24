@@ -25,6 +25,7 @@ if WORDSET_BLOCK
 ; CamelForth: ANS Block (& Extension) wordsets (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ;X EMPTY-BUFFERS    --                          Unassign all buffers
 ;   'BUFFER @ ?DUP
@@ -49,6 +50,9 @@ if WORDSET_BLOCK
         pop bc
         next
 
+endif ; PASS0
+
+if PASS1
 
 ;- SAVEBUF          n --                        Save block in buffer n if necessary
     nohead SAVEBUF,docode
@@ -207,5 +211,6 @@ if WORDSET_BLOCK
         set 7,(hl)                      ; set update flag
         next
 
+endif ; PASS1
 
 endif ; WORDSET_BLOCK

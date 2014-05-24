@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Memory & Strings (high-level words)
 ; ======================================================================
 
+if PASS0
 
 ;C MOVE             addr1 addr2 u --            Smart move
 ;             VERSION FOR 1 ADDRESS UNIT = 1 CHAR
@@ -36,12 +37,18 @@
 .MOVE1  defw RFROM,CMOVE
 .MOVE2  defw EXIT
 
+endif ; PASS0
+
+if PASS2
 
 ;X ERASE            caddr u --                  Zero memory
 ;   0 FILL ;
     head ERASE,5,"ERASE",docolon,0,0
         defw ZERO,FILL,EXIT
 
+endif ; PASS2
+
+if PASS1
 
 ;X -TRAILING        caddr u1 -- caddr u2        Remove trailing blanks
 ;   BEGIN  2DUP 1- CHARS + C@ BL =  OVER 0<> AND
@@ -54,4 +61,5 @@
         defw BRANCH,trail1
 .trail2 defw EXIT
 
+endif ; PASS1
 

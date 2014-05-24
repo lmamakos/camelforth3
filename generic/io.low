@@ -23,11 +23,16 @@
 ; CamelForth: Base System: Input/Output (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ;X EKEY>CHAR        u -- u false | c true       Convert key event to char
 ;   DUP 256 < ;
     head EKEYTOCHAR,9,"EKEY>CHAR",docolon,0,0
         defw DUP,LIT,256,LESS,EXIT
+
+endif ; PASS0
+
+if PASS2
 
 ;- >DIGIT           n -- c                      Convert to 0..9A..Z
 ;   [ HEX ] DUP 9 > 7 AND + 30 + ;
@@ -39,6 +44,10 @@
 .todig1 add a,$30
         ld c,a
         next
+
+endif ; PASS2
+
+if PASS1
 
 ;C HOLD             char --                     Add char to output string
 ;   -1 HP +!  HP @ C! ;
@@ -59,6 +68,10 @@
 .lessnn
         next
 
+endif ; PASS1
+
+if PASS3
+
 ;C #>               ud1 -- c-addr u             End numeric conversion, get string
 ;   2DROP HP @ PAD OVER - ;
     head NUMGREATER,2,"#>",docode,0,numgrn-numgrf
@@ -72,6 +85,10 @@
         ld c,l
 .numgrn
         next
+
+endif ; PASS3
+
+if PASS4
 
 ;C DECIMAL          --                          Set number base to decimal
 ;   10 BASE ! ;
@@ -88,3 +105,6 @@
         ld (iy+usr_base+1),0
 .hexn
         next
+
+endif ; PASS4
+

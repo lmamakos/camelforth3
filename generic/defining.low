@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Defining words (low-level words)
 ; ======================================================================
 
+if PASS1
 
 ; The action of colon words and the heart of FORTH - the NEXT engine
 
@@ -71,6 +72,10 @@
         pop de          ; restore IP
         jp (hl)         ; execute word
 
+endif ; PASS1
+
+if PASS0
+
 ;X VALUE            x "<spaces>name" --         Create value
 ;   CREATE , DOES> (codefragment)
     head VALUE,5,"VALUE",docolon,0,0
@@ -86,6 +91,10 @@
         inc hl
         ld b,(hl)       ; TOS=value
         next    
+
+endif ; PASS0
+
+if PASS1
 
 ;C CONSTANT         x "<spaces>name" --         Define constant
 ;   NSDS CREATE -1 CELLS ALLOT , DOES> (code fragment)
@@ -126,4 +135,5 @@ endif ; WORDSET_REGIONS
         ld b,(hl)
         innext          ; inline NEXT for speed
 
+endif ; PASS1
 

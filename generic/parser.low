@@ -23,10 +23,11 @@
 ; CamelForth: Base System: Text interpreter/Parser (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ; The CamelForth version number
 
-        defc    cfver=4
+        defc    cfver=3
 
 
 ;X REFILL           -- f                        Refill source from input
@@ -117,7 +118,9 @@ else ; WORDSET_FILE
         jp EXIT
 endif ; WORDSET_FILE
 
+endif ; PASS0
 
+if PASS1
 
 ;X PARSE            char "ccc<char>" -- a n     Parse input delimited by char
 ;   SOURCE >IN @ /STRING
@@ -620,4 +623,6 @@ endif ; WORDSET_FASTCODE
 .INTER3 pop bc
         jp EXIT
 .INTER8 defw INTLOP
+
+endif ; PASS1
 

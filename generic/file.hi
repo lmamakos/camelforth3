@@ -25,6 +25,8 @@ if WORDSET_FILE
 ; CamelForth: ANS File (& Extension) wordsets (high-level words)
 ; ======================================================================
 
+if PASS0
+
 ; User variables (initially zero)
 
     nohead INPUTFBUF,docon
@@ -33,6 +35,9 @@ if WORDSET_FILE
     nohead INPUTFLEN,docon
         defw $80
 
+endif ; PASS0
+
+if PASS1
 
 ;- INTERPRETM       i*x -- j*x
 ;   BEGIN  REFILL  WHILE  INTERPRET  REPEAT ;
@@ -59,6 +64,6 @@ if WORDSET_FILE
         defw RSLASHO,OPENFILE,THROW
         defw INCLUDEFILE,EXIT
 
-
+endif ; PASS1
 
 endif ; WORDSET_FILE

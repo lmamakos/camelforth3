@@ -30,6 +30,7 @@ if WORDSET_FILE
 ; The Z88 versions of these words require the ZSTRING wordset, as the
 ; OS requires all filenames to be provided in null-terminated format.
 
+if PASS1
 
 ; ======================================================================
 ; File-access methods
@@ -54,11 +55,18 @@ if WORDSET_FILE
     head RSLASHW,3,"R/W",docon,0,0
         defw 3
 
+endif ; PASS1
+
+if PASS0
+
 ;X BIN              fam1 -- fam2                Modify file access method for binary files
 ;   ;
     head BIN,3,"BIN",docolon,1,0
         defw EXIT
 
+endif ; PASS0
+
+if PASS1
 
 ; ======================================================================
 ; OPEN-FILE and CREATE-FILE
@@ -89,6 +97,10 @@ if WORDSET_FILE
         defw DROP,RSLASHW
 .opfil2 defw BROPENFILE,EXIT
 
+endif ; PASS1
+
+if PASS3
+
 ;- (OPEN-FILE)      caddr u fam -- fileid ior
     nohead BROPENFILE,docolon
         defw TOR,STRTONUL,RFROM,openf2
@@ -108,6 +120,9 @@ if WORDSET_FILE
         ld c,a          ; set ior=-256-A
         jp EXIT
 
+endif ; PASS3
+
+if PASS1
 
 ; ======================================================================
 ; DELETE-FILE
@@ -121,8 +136,11 @@ if WORDSET_FILE
         ld l,c
         ld b,0
         call_oz(gn_del)
-        jr setior       ; go to set result codes
+        jp setior       ; go to set result codes
 
+endif ; PASS1
+
+if PASS2
 
 ; ======================================================================
 ; READ-FILE and WRITE-FILE
@@ -156,11 +174,11 @@ if WORDSET_FILE
         sbc hl,bc       ; HL=length moved
         pop af
         push hl         ; 2OS=length moved
-        jp nc,setior2   ; exit if no error
+        jr nc,setior2   ; exit if no error
         cp 9
-        jp z,setior2    ; or if EOF (carry reset)
+        jr z,setior2    ; or if EOF (carry reset)
         scf
-        jp setior2      ; else set error
+        jr setior2      ; else set error
 
 ;X WRITE-FILE       caddr u1 fileid -- ior      Write data to file
     head WRITEFILE,10,"WRITE-FILE",docode,0,0
@@ -176,8 +194,11 @@ if WORDSET_FILE
         pop ix          ; restore RP
         pop de          ; and IP
         call vector     ; execute any appropriate error vector
-        jp setior2      ; go to set success/error
+        jr setior2      ; go to set success/error
 
+endif ; PASS2
+
+if PASS4
 
 ; ======================================================================
 ; READ-LINE and WRITE-LINE
@@ -269,8 +290,11 @@ if WORDSET_FILE
 .wtlerr pop ix          ; restore RP
         pop de          ; restore IP
         call vector     ; execute any appropriate error vector
-        jr setior2      ; go to set success/error
+        jp setior2      ; go to set success/error
 
+endif ; PASS4
+
+if PASS3
 
 ; ======================================================================
 ; CLOSE-FILE
@@ -291,6 +315,9 @@ if WORDSET_FILE
 .exior
         next
 
+endif ; PASS3
+
+if PASS1
 
 ; ======================================================================
 ; FILE-POSITION and FILE-SIZE
@@ -311,13 +338,16 @@ if WORDSET_FILE
         pop de          ; restore RP & IP
         push bc
         push hl         ; stack result
-        jr setior2      ; go to set result codes
+        jp setior2      ; go to set result codes
 
 ;X FILE-SIZE        fileid -- ud ior            Get file size
     head FILESIZE,9,"FILE-SIZE",docode,0,0
         ld a,2          ; reason: FA_EXT
         jr osfrm
 
+endif ; PASS1
+
+if PASS4
 
 ; ======================================================================
 ; REPOSITION-FILE and RESIZE-FILE
@@ -345,7 +375,7 @@ if WORDSET_FILE
         dec hl          ; HL=pointer to 4-byte value
         call_oz(os_fwm)
         pop ix          ; restore RP
-        jr setior2      ; go to set success/error
+        jp setior2      ; go to set success/error
 
 ; NB: This is a Z88-specific non-standard word and doesn't need a header probably
 ;Z EXTEND-FILE      ud fileid -- ior            Extend file
@@ -431,5 +461,6 @@ if WORDSET_FILE
         pop de                  ; restore IP
         jp setior               ; go to set success/error
 
+endif ; PASS4
 
 endif ; WORDSET_FILE

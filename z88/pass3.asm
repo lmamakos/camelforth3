@@ -1,0 +1,69 @@
+; ****************************************************************************
+; CamelForth for the Zilog Z80
+; Copyright (c) 1994,1995 Bradford J. Rodriguez
+; With contributions by Douglas Beattie Jr., 1998
+; Widely extended and reorganised by Garry Lancaster, 1999-2011
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+;
+; This program is free software; you can redistribute it and/or modify
+; it under the terms of the GNU General Public License as published by
+; the Free Software Foundation; either version 3 of the License, or
+; (at your option) any later version.
+;
+; This program is distributed in the hope that it will be useful,
+; but WITHOUT ANY WARRANTY; without even the implied warranty of
+; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+; GNU General Public License for more details.
+;
+; You should have received a copy of the GNU General Public License
+; along with this program.  If not, see <http://www.gnu.org/licenses/>.
+; ****************************************************************************
+
+; ======================================================================
+; This file is used to allow source files to be processed in multiple
+; passes, allowing Z88 CamelForth to be assembled to be binary-compatible
+; with v3.07.
+; ======================================================================
+
+if PASS0
+undefine PASS0
+endif
+
+if PASS1
+undefine PASS1
+endif
+
+if PASS2
+undefine PASS2
+endif
+
+if PASS4
+undefine PASS4
+endif
+
+if PASS5
+undefine PASS5
+endif
+
+if PASS6
+undefine PASS6
+endif
+
+if PASS7
+undefine PASS7
+endif
+
+if PASS8
+undefine PASS8
+endif
+
+if PASS9
+undefine PASS9
+endif
+
+if PASSA
+undefine PASSA
+endif
+
+define PASS3
+

@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Stack operations (low-level words)
 ; ======================================================================
 
+if PASS1
 
 ;C DUP              x -- x x                    Duplicate top of stack
     head DUP,3,"DUP",docode,0,dupn-dupf
@@ -89,6 +90,10 @@
 .tuckn
         next
 
+endif ; PASS1
+
+if PASS0
+
 ;C 2DROP            x1 x2 --                    Drop 2 cells
 ;   DROP DROP ;
     head TWODROP,5,"2DROP",docode,0,tdropn-tdropf
@@ -144,6 +149,10 @@
         pop bc
 .tovern
         next
+
+endif ; PASS0
+
+if PASS1
 
 ;C >R               x --   R: -- x              Push to return stack
     head TOR,2,">R",docode,0,torn-torf
@@ -244,3 +253,6 @@
         pop ix
         pop bc
         next
+
+endif ; PASS1
+

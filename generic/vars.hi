@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Variables & Constants (high-level words)
 ; ======================================================================
 
+if PASS2
 
 ;X TIB              -- a-addr                   Terminal Input Buffer
     head TIB,3,"TIB",docon,0,0
@@ -47,6 +48,10 @@
     head TOIN,3,">IN",docon,0,0
         defw usr_in
 
+endif ; PASS2
+
+if PASS3
+
 ;C STATE            -- a-addr                   Holds compiler state
 ;  This holds 0 in interpret mode and -1 in compile mode
 ;  In compile mode, the usr_fastcomp variable determines whether fast compilation
@@ -54,9 +59,17 @@
     head STATE,5,"STATE",docon,0,0
         defw usr_state
 
+endif ; PASS3
+
+if PASS4
+
 ;Z INACC?           -- c-addr                   Byte var, holds 1 if ACCEPT executing
    head INACCEPT,6,"INACC?",docon,0,0
         defw usr_inaccept
+
+endif ; PASS4
+
+if PASS5
 
 ;- 'SOURCE          -- a-addr                   Two cells: len, adrs
      nohead TICKSOURCE,docon
@@ -66,20 +79,38 @@
     head LATEST,6,"LATEST",docon,0,0
         defw usr_latest
 
+endif ; PASS5
+
+if PASS6
+
 ;- 'SOURCE-ID       -- a-addr
     nohead TICKSOURCEID,docon
         defw usr_srcid
+
+endif ; PASS6
+
+if PASS7
 
 ;X PAD              -- a-addr                   User PAD buffer
 ;                         = end of hold area!
     head PAD,3,"PAD",docon,0,0
         defw usr_pad
 
+endif ; PASS7
+
+if PASS0
+
 ;- PENDING-CHAR     -- addr                     User variable holding a pending key character
     nohead PENDINGCHAR,docon
         defw usr_pending
 
+endif ; PASS0
+
+if PASS1
+
 ;Z #INIT            -- n                        Size of user area init data
     head NINIT,5,"#INIT",docon,0,0
         defw usr_initsize
+
+endif ; PASS1
 

@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Exception handling (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ;- HANDLER          -- addr
     nohead HANDLER,docode
@@ -35,6 +36,10 @@
         ld c,l
         next
 
+endif ; PASS0
+
+if PASS1
+
 ;Z ABORT"S          -- addr                     String for ABORT"
     head ABORTQS,7,"ABORT"&$22&"S",docode,0,abrtqn-abrtqf
 .abrtqf push bc
@@ -46,3 +51,6 @@
         ld c,l
 .abrtqn
         next
+
+endif ; PASS1
+

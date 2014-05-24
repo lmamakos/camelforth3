@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Control Structures (high-level words)
 ; ======================================================================
 
+if PASS0
 
 ;C IF               f --                        Conditional forward branch
 ;   FAST?
@@ -80,6 +81,10 @@ endif ; WORDSET_FASTCODE
 .ELSE2  defw HERE,DUP,COMMADEST
         defw SWOP,THEN,EXIT
 
+endif ; PASS0
+
+if PASS1
+
 ;C UNTIL            f --                        Conditional backward branch
 ;   FAST?
 ;   IF  compile code: ld a,b; or c; pop bc; jp z,
@@ -112,10 +117,18 @@ endif ; WORDSET_FASTCODE
 .AGAIN1 defw LIT,BRANCH,COMMABRANCH
 .AGAIN2 defw COMMADEST,EXIT
 
+endif ; PASS1
+
+if PASS2
+
 ;C REPEAT           --                          While loop terminator
 ;   SWAP POSTPONE AGAIN POSTPONE THEN ; IMMEDIATE
     head REPEAT,6,"REPEAT",docolon,1,0
         defw SWOP,AGAIN,THEN,EXIT
+
+endif ; PASS2
+
+if PASS3
 
 ;C DO               n1 n2 --                    Loop start
 ;   ['] xdo ,XT   HERE     target for bwd branch
@@ -200,6 +213,10 @@ endif ; WORDSET_FASTCODE
         defw LIT,TOR,COMMAXT
         defw HERE,EXIT
 
+endif ; PASS3
+
+if PASS4
+
 ;Z STEP             --   R: u1 -- |u2           Simple iterative loop end
 ;   FAST?
 ;   IF  HERE brnextn-brnexts ALLOT
@@ -218,4 +235,5 @@ if WORDSET_FASTCODE
 endif ; WORDSET_FASTCODE
 .STEP1  defw LIT,BRSTEP,COMMABRANCH,COMMADEST,EXIT
 
+endif ; PASS4
 

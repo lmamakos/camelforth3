@@ -23,6 +23,7 @@
 ; CamelForth: OZ Support (Z88-specific)
 ; ======================================================================
 
+if PASS0
 
 ;Z HOLE             -- a-addr                   Hole to give back (2 cells)
     head HOLE,4,"HOLE",docon,0,0
@@ -42,6 +43,10 @@
 ;   DEFER (RC_ESC)
     head BRRCESC,8,"(RC_ESC)",dodefer,0,0
         defw usr_esc
+
+endif ; PASS0
+
+if PASS1
 
 ;Z OS_ESC           reason -- results           ESCape handling
    head OSESC,6,"OS_ESC",docode,0,ozescn-ozescf
@@ -92,4 +97,5 @@ endif ; Z88_GRAPHICS
         pop af          ; restore error code
         ret
 
+endif ; PASS1
 

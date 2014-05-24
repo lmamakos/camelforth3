@@ -37,7 +37,7 @@ defvars usr_ideppertask {
 ; List your user variables here
 
 ;if Z88_GRAPHICS
-        usr_gbounds     ds.b    1               ; 1 char only
+;        usr_gbounds     ds.b    1               ; 1 char only
 ;endif
 
 ; Don't modify beyond here

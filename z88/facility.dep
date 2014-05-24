@@ -35,6 +35,7 @@ if WORDSET_FACILITY
 ; tasks to run (if WORDSET_MULTI is defined). See definition of MS
 ; below.
 
+if PASS0
 
 ;X EMIT?            -- f                        Test if output device ready
     head EMITQUERY,5,"EMIT?",docon,0,0
@@ -50,6 +51,10 @@ if WORDSET_FACILITY
     head ATXY,5,"AT-XY",docolon,0,0
         defw ONE,EMIT,LIT,51,EMIT,LIT,64,EMIT
         defw SWOP,LIT,32,PLUS,EMIT,LIT,32,PLUS,EMIT,EXIT
+
+endif ; PASS0
+
+if PASS1
         
 ;X EKEY?            -- f                        Test if event waiting
     head EKEYQUERY,5,"EKEY?",docode,0,ekeyqn-ekeyqf
@@ -61,6 +66,10 @@ if WORDSET_FACILITY
         ld b,a          ; TOS=flag
 .ekeyqn
         next
+
+endif ; PASS1
+
+if PASS2
 
 ;X KEY?             -- f                        Test if char waiting
 ;   PENDING-CHAR @ 0< IF  BEGIN  EKEY?  WHILE  EKEY EKEY>CHAR
@@ -74,6 +83,9 @@ if WORDSET_FACILITY
 .KEYQY4 defw FALSE,EXIT
 .KEYQY5 defw TRUE,EXIT
 
+endif ; PASS2
+
+if PASS3
 
 ;X MS               u --                        Wait at least u milliseconds
     head MS,2,"MS",docolon,0,0
@@ -106,12 +118,18 @@ endif
 .endMS  pop bc          ; get new TOS
         jp EXIT
 
+endif ; PASS3
+
+if PASS4
 
 ;X TIME&DATE        -- s m h d m y              Get current time & date
 ;   INTT&D INT>T&D ;
     head TIMEANDDATE,9,"TIME&DATE",docolon,0,0
         defw INTTD,INTTOTD,EXIT
 
+endif ; PASS4
+
+if PASS3
 
 ; The remaining words are not part of the ANS Facility wordsets, but
 ; used in the definitions above for the Z88.
@@ -179,5 +197,6 @@ endif
         ld e,(ix-1)     ; restore IP
         next
 
+endif ; PASS3
 
 endif ; WORDSET_FACILITY

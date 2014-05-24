@@ -23,12 +23,16 @@
 ; CamelForth: Base System: Text interpreter/Parser (high-level words)
 ; ======================================================================
 
+if PASS4
 
 ;C SOURCE           -- addr n                   Current input buffer
 ;   'SOURCE 2@ ;        length is at lower adrs
     head SOURCE,6,"SOURCE",docolon,0,0
         defw TICKSOURCE,TWOFETCH,EXIT
 
+endif ; PASS4
+
+if PASS1
 
 ;X SAVE-INPUT       -- x1...xn n                Get current input specification
 ;   >IN @  SOURCE                       ; always need >IN and SOURCE
@@ -167,6 +171,9 @@ endif ; WORDSET_FILE
         defw TRUE
 .rstipB defw EXIT
 
+endif ; PASS1
+
+if PASS2
 
 ;C (                "ccc<)>" --                 Comment, until )
 ;   SOURCE-ID
@@ -237,6 +244,9 @@ endif ; WORDSET_BLOCK
 .bslsh1 defw SOURCE,NIP
 .bslsh2 defw TOIN,STORE,EXIT
 
+endif ; PASS2
+
+if PASS5
 
 ;- NEST-INPUT       xt caddr u id blk --
 ;   SAVE-INPUT DUP
@@ -326,6 +336,10 @@ endif ; WORDSET_SEARCHORDER
         defw TYPE
 .QUIT7  defw BRANCH,QUIT1         ; eternal loop
 
+endif ; PASS5
+
+if PASS0
+
 ;Z CAMEL            --                          Cold start action for CamelForth
 ;   CINIT ." Z88 CamelForth vX.YZ"
 ;   QUIT ;
@@ -333,6 +347,10 @@ endif ; WORDSET_SEARCHORDER
         defw CINIT
         defw LIT,signon_msg,LIT,signon_msgend-signon_msg,TYPE
         defw QUIT,EXIT
+
+endif ; PASS0
+
+if PASS6
 
 ;C '                "<spaces>name" -- xt        Find word in dictionary
 ;   BL WORD FIND
@@ -352,6 +370,10 @@ endif ; WORDSET_SEARCHORDER
 ;   CHAR  ,LIT ; IMMEDIATE
     head BRACCHAR,6,"[CHAR]",docolon,1,0
         defw CHAR,COMMALIT,EXIT
+
+endif ; PASS6
+
+if PASS3
 
 ;- (S")             -- c-addr u                 Run-time code for S"
 ;   R> COUNT 2DUP + ALIGNED >R  ;
@@ -377,4 +399,6 @@ endif ; WORDSET_SEARCHORDER
 ;   [CHAR] ) PARSE TYPE ; IMMEDIATE
     head DOTPAREN,2,".(",docolon,1,0
         defw LIT,$29,PARSE,TYPE,EXIT
+
+endif ; PASS3
 

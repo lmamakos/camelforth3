@@ -23,11 +23,16 @@
 ; CamelForth: Base System: Arithmetic & logic (high-level words)
 ; ======================================================================
 
+if PASS0
 
 ;C S>D              n -- d                      Single -> double prec.
 ;   DUP 0< ;
     head STOD,3,"S>D",docolon,0,0
         defw DUP,ZEROLESS,EXIT
+
+endif ; PASS0
+
+if PASS1
 
 ;C ABS              n1 -- +n2                   Absolute value
 ;   DUP ?NEGATE ;
@@ -132,6 +137,10 @@
         defw TWODUP,GREATER,QBRANCH,MIN1,SWOP
 .MIN1   defw DROP,EXIT
 
+endif ; PASS1
+
+if PASS2
+
 ;Z UMIN             u1 u2 -- u                  Unsigned minimum
 ;   2DUP U> IF SWAP THEN DROP ;
     head UMIN,4,"UMIN",docolon,0,0
@@ -144,10 +153,18 @@
         defw TWODUP,ULESS,QBRANCH,UMAX1,SWOP
 .UMAX1  defw DROP,EXIT
 
+endif ; PASS2
+
+if PASS4
+
 ;X WITHIN           n1|u1 n2|u2 n3|u3 -- f      Check bounds: n2<=n1<n3?
 ;  OVER - >R - R> U< ;          per ANS document
     head WITHIN,6,"WITHIN",docolon,0,0
         defw OVER,MINUS,TOR,MINUS,RFROM,ULESS,EXIT
+
+endif ; PASS4
+
+if PASS3
 
 ;Z UD/MOD           ud1 u2 -- u3 ud4            32/16->32 divide
 ;   >R 0 R@ UM/MOD  ROT ROT R> UM/MOD ROT ;
@@ -160,4 +177,6 @@
     head UDSTAR,3,"UD*",docolon,0,0
         defw DUP,TOR,UMSTAR,DROP
         defw SWOP,RFROM,UMSTAR,ROT,PLUS,EXIT
+
+endif ; PASS3
 

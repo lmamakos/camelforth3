@@ -25,10 +25,15 @@ if WORDSET_MULTI
 ; CamelForth: Multiprogramming (high-level words)
 ; ======================================================================
 
+if PASS0
 
 ;Z #TASKS           -- addr                     Variable containing # active tasks
     head NUMTASKS,6,"#TASKS",docon,0,0
         defw usr_numtasks
+
+endif ; PASS0
+
+if PASS1
 
 ;Z TERM             -- addr                     LINK of the terminal task
     head TERM,4,"TERM",docon,0,0
@@ -74,6 +79,9 @@ endif ; WORDSET_REGIONS
     head PAUSE,5,"PAUSE",dodefer,0,0
         defw usr_pause
 
+endif ; PASS1
+
+if PASS2
 
 ;Z AWAKE?           task -- a|0                 If active, gives address of LINK in previous task
 ;   >R #TASKS @ LINK
@@ -185,6 +193,7 @@ endif ; BANKSWITCHED
         defw LIT,6,MINUS,SWOP,LIT,usr_ticksp,PLUS,STORE
         defw EXIT
 
+endif ; PASS2
 
 endif ; WORDSET_MULTI
 

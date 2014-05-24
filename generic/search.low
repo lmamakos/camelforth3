@@ -25,6 +25,7 @@ if WORDSET_SEARCHORDER
 ; CamelForth: ANS Search-Order (& Extension) wordsets (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ;X GET-CURRENT      -- wid                      Get compilation wordlist ID
 ;   CURRENT @ ;
@@ -41,6 +42,10 @@ if WORDSET_SEARCHORDER
         pop bc
 .setcun
         next
+
+endif ; PASS0
+
+if PASS1
 
 ;X SEARCH-WORDLIST  a u wid -- 0|xt 1|xt -1     Search wordlist for word
 ;   BEGIN  @ ?DUP
@@ -100,5 +105,6 @@ if WORDSET_SEARCHORDER
         ld bc,0                         ; false flag
         next
 
+endif ; PASS1
 
 endif ; WORDSET_SEARCHORDER

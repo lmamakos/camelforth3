@@ -23,6 +23,7 @@
 ; CamelForth: Base System: Arithmetic & logic (low-level words)
 ; ======================================================================
 
+if PASS0
 
 ;- ?NEGATE  n1 n2 -- n3  negate n1 if n2 negative
 ;   0< IF NEGATE THEN ;        ...a common factor
@@ -39,6 +40,10 @@
         inc bc
 .qnegn
         next
+
+endif ; PASS0
+
+if PASS1
 
 ;C +                n1 n2 -- n3                 Addition
     head PLUS,1,"+",docode,0,plusn-plusf
@@ -351,6 +356,9 @@
 .rshifn
         next
 
+endif ; PASS1
+
+if PASS2
 
 ;C 0=               n/u -- flag                 Return true if TOS=0
     head ZEROEQUAL,2,"0=",docode,0,zeqln-zeqlf
@@ -481,6 +489,9 @@
 .ugrtn
         next
 
+endif ; PASS2
+
+if PASS3
 
 ;C UM*              u1 u2 -- ud                 Unsigned 16x16->32 multiply
     head UMSTAR,3,"UM*",docode,0,0
@@ -544,3 +555,6 @@
         exx
         pop bc      ; quotient remains in TOS
         next
+
+endif ; PASS3
+

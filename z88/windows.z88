@@ -23,6 +23,7 @@
 ; CamelForth: Text windowing (Z88-specific)
 ; ======================================================================
 
+if PASS1
 
 ; Subroutine to open a text window with: x y w h ID+256*type
 ; IX=offset into stack for height
@@ -267,6 +268,10 @@
     head XLINE,5,"XLINE",docolon,0,0
         defw LIT,42,EFFECT,EXIT
 
+endif ; PASS1
+
+if PASS2
+
 ;Z PW               defer: --                   Perform a page wait
 ;   DEFER PW
     head PW,2,"PW",dodefer,0,0
@@ -278,6 +283,10 @@
         call_oz(os_sr)
         call vector     ; error handling
         next
+
+endif ; PASS2
+
+if PASS0
 
 ; Subroutine to get the current cursor position and place it in
 ; HL. AF will be corrupted.
@@ -304,4 +313,5 @@
 .atqn
         next
 
+endif ; PASS0
 
