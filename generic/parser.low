@@ -554,31 +554,45 @@ endif ; WORDSET_FASTCODE
         and a                   ; Fc=0 for negative
 .qnplus inc hl                  ; skip +/- sign
         dec bc
-.qnum2  ex af,af'               ; Fc'=sign; won't be corrupted by NEXT/>NUMBER
+.qnum2  ld a,0                  ; A'=no decimal point found
+        ex af,af'               ; Fc'=sign; won't be corrupted by NEXT/>NUMBER
         push hl                 ; stack c-addr
-        ld de,QNUM3
+.qnum6  ld de,QNUM3
         jp TONUMBER
 .qnum3  defw QNUM3+2
+        pop hl                  ; HL=address of unconverted char
         ld a,b
         or c
-        pop bc
-        pop bc
-        pop bc                  ; TOS=number
-        jr nz,INTER7            ; error if string not exhausted
+        jr z,qnum5              ; go to finish up if string exhausted
+        ld a,(hl)
+        cp '.'                  ; is it a decimal point?
+        jr nz,INTER7            ; error if not
         ex af,af'
-        jr c,qnum4
-        ld a,b
-        cpl                     ; negate
-        ld b,a
-        ld a,c
-        cpl
-        ld c,a
-        inc bc
-.qnum4  ld de,INTER8
-        jp LITERAL              ; leave on stack/compile and loop back
-.INTER7 ld bc,-13
-        jp THROW
+        inc a                   ; set A'=1 if so
+        ex af,af'
+        inc hl                  ; 1 /string
+        push hl
+        dec bc
+        jr qnum6                ; loop back and continue conversion
+.qnum5  pop bc                  ; BC=upper, 2OS=lower
+        ex af,af'               ; A=single(0)/double(1), Fc=0 if negative
+        ld h,0
+        ld l,a                  ; HL=0 if single number, 1 if double
+        ex (sp),hl
+        push hl
+        ccf
+        sbc hl,hl               ; HL=0 for positive, -1 for negative
+        push bc
+        ld b,h
+        ld c,l                  ; Stack: s/d flag, lower, upper, sign
+        ld de,qnum7
+        jp QDNEGATE             ; negate double number if sign set
+.qnum7  defw ROT,QBRANCH,qnum4  ; branch for single numbers
+        defw DLITERAL,INTLOP    ; compile/leave double and loop back
+.qnum4  defw DROP,LITERAL       ; compile/leave single and loop back
+.INTER8 defw INTLOP
 .INTER3 pop bc
         jp EXIT
-.INTER8 defw INTLOP
+.INTER7 ld bc,-13
+        jp THROW
 

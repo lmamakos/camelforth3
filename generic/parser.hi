@@ -391,3 +391,12 @@ endif ; WORDSET_SEARCHORDER
     head DOTPAREN,2,".(",docolon,1,0
         defw LIT,$29,PARSE,TYPE,EXIT
 
+;- DLITERAL         ud --               Compile double number into definition
+;   STATE C@ IF SWAP ,LIT ,LIT THEN ; IMMEDIATE
+; This tests STATE so that it can also be used
+; interpretively.
+    nohead DLITERAL,docolon
+        defw STATE,CFETCH,QBRANCH,dlit2
+        defw SWOP,COMMALIT,COMMALIT
+.dlit2  defw EXIT
+
