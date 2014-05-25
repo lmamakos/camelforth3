@@ -748,6 +748,8 @@ List of changes made to Camel80 v1.2 by Garry Lancaster, Feb 1999-July 2001
 
 92. Made STOP do a (PAUSE) rather than PAUSE, so that SINGLE STOP works.
 
+The following changes were made between Z88 CamelForth v3.04 and v3.07:
+
 93. Added Wildcard.fth loadable file. Added zsock_id and mime_id into package
     support files.
 
@@ -767,3 +769,5 @@ List of changes made to Camel80 v1.2 by Garry Lancaster, Feb 1999-July 2001
 
 98. Improved appgen.fth loadable file to allow multi-application cards to be
     generated. Added acceptmail.fth loadable file.
+
+
