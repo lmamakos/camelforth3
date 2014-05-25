@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -151,7 +151,7 @@ defc    usr_rstacktop   =       usr_tib
 ;
 ; .signon_msg
 ;       defm    "My System CamelForth v"
-;       defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')&" "
+;       defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')
 ; .signon_msgend
 ; ======================================================================
 
@@ -268,9 +268,10 @@ ENDIF
 
 .in_help        defm      $7F&$7F
 .signon_msg     defm    "Z88 CamelForth v"
-        defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')&" "
+        defm    (cfver+'0')&"."&((cfissue/$10)+'0')&((cfissue~$f)+'0')
 .signon_msgend
-        defm    "by Garry Lancaster, 23rd August 2001"
+        defm    $7f&"by Garry Lancaster"
+        defm    $7f&"26th May 2014"
         defb    0
 
 
