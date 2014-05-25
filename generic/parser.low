@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -454,10 +454,6 @@ endif ; WORDSET_FASTCODE
         jr c,tonum1
         exx
         push bc                 ; save C=digit to add in
-        cp 9
-        jr z,decnum             ; go to quick decimal *+
-        cp 15
-        jr z,hexnum             ; go to quick hex *+
         ex de,hl
         push de
         ex (sp),iy
@@ -470,44 +466,6 @@ endif ; WORDSET_FASTCODE
         ex de,hl
         ex (sp),iy
         pop hl                  ; DEHL=ud*base
-        jr addin
-.hexnum add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*2
-        add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*4
-        add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*8
-        add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*16
-        jr addin
-.decnum add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*2
-        push hl
-        ex (sp),iy
-        ld b,d
-        ld c,e                  ; BCIY=DEHL=ud*2
-        add hl,hl
-        ex de,hl
-        adc hl,hl
-        ex de,hl                ; DEHL=ud*4
-        add hl,hl
-        ex de,hl
-        adc hl,hl               ; HLDE=ud*8
-        add iy,de
-        adc hl,bc               ; HLIY=ud*10
-        ex de,hl
-        ex (sp),iy
-        pop hl                  ; DEHL=ud*10
 .addin  pop bc
         ld b,0
         add hl,bc
