@@ -290,6 +290,7 @@ endif ; WORDSET_BLOCK
 ;   BEGIN  ['] INTERPRETK CATCH ?DUP
 ;          IF  CASE  -1 OF  ENDOF
 ;                    -2 OF  ABORT"S 2@ TYPE  ENDOF
+;                    -13 OF  ABORT"S 2@ TYPE ."  ?"  ENDOF
 ;                    DUP ." Exception # " .
 ;              ENDCASE
 ;              REVEAL 0 STATE ! 0 usr_fastcomp C! FORTH
@@ -311,7 +312,11 @@ endif ; WORDSET_FASTCODE
 .QUIT6  defw MINUSTWO,OVER,EQUAL,QBRANCH,QUIT10,DROP
         defw ABORTQS,TWOFETCH,TYPE
 .QUIT9  defw BRANCH,QUIT8
-.QUIT10 defw DUP,XSQUOTE
+.QUIT10 defw LIT,-13,OVER,EQUAL,QBRANCH,QUIT12,DROP
+        defw ABORTQS,TWOFETCH,TYPE,XSQUOTE
+        defm 2&" ?"
+        defw TYPE,BRANCH,QUIT8
+.QUIT12 defw DUP,XSQUOTE
         defm 12&"Exception # "
         defw TYPE,DOT
         defw DROP

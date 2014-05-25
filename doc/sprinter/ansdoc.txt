@@ -255,7 +255,8 @@ Ambiguous conditions: CORE and CORE EXTENSION word sets
 
 * A name is neither a valid definition name or number during interpretation
   -------------------------------------------------------------------------
-  Exception -13 is THROWn.
+  The address and count of the undefined name is stored in the double-cell user
+  variable ABORT"S and then exception -13 is THROWn.
 
 * A definition name exceeded the maximum length allowed
   -----------------------------------------------------
@@ -375,7 +376,8 @@ Ambiguous conditions: CORE and CORE EXTENSION word sets
 
 * Name not found for ' POSTPONE [']
   ---------------------------------
-  Exception -13 is THROWn.
+  The address and count of the undefined name is stored in the double-cell user
+  variable ABORT"S and then exception -13 is THROWn.
 
 * Parameters are not of the same type for DO ?DO WITHIN
   -----------------------------------------------------

@@ -289,6 +289,7 @@ endif ; WORDSET_FILE
 ;C FIND             addr -- addr 0|xt 1|xt -1   Find word in dictionary; 1=immediate, -1=normal, 0=not found
 ;
 ; (If WORDSET_SEARCHORDER defined):
+;   DUP COUNT ABORT"S 2!
 ;   FALSE SORDER @ ?DUP         \ -- caddr 0 flag
 ;   IF  0 DO  OVER COUNT        \ -- caddr 0 caddr+1 u
 ;             SORDER I 1+ CELLS + @     \ -- caddr 0 caddr+1 u wid
@@ -298,6 +299,7 @@ endif ; WORDSET_FILE
 ;   THEN ;                      \ -- caddr 0
 ;
 ; (If WORDSET_SEARCHORDER not defined):
+;   DUP COUNT ABORT"S 2!
 ;   LATEST @ BEGIN             -- a nfa
 ;       2DUP OVER C@ CHAR+     -- a nfa a nfa n+1
 ;       S=                     -- a nfa f
@@ -313,6 +315,7 @@ endif ; WORDSET_FILE
 ;   THEN ;
 
     head FIND,4,"FIND",docolon,0,0
+        defw DUP,COUNT,ABORTQS,TWOSTORE
 if WORDSET_SEARCHORDER
         defw FIND1
 .find1  ld hl,usr_sorder        ; start of ORDER
