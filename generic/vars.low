@@ -87,3 +87,14 @@
 .monen
         next
 
+; Some headless constants.
+; Saves 2 bytes on each use after 3rd usage.
+
+;- -2               -- -2                       Push -2 onto the stack
+    nohead MINUSTWO,docon
+        defw -2
+
+;- 5                -- 5                        Push 5 onto the stack
+    nohead FIVE,docon
+        defw 5
+

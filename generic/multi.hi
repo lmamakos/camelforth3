@@ -165,10 +165,10 @@ endif ; WORDSET_REGIONS
 ;   R> R> OVER 4 - !                            ( "push" RP=R0 2nd)
 ;   usr_runtask OVER 6 - !                      ( "push" IP=usr_runtask 1st)
 ; if BANKSWITCHED
-;   ROT SWAP 2 - !                              ( "push" TOS=xt 3rd)
+;   ROT SWAP -2 + !                             ( "push" TOS=xt 3rd)
 ;   initsp @ 6 - SWAP usr_ticksp + ! ;          ( store SP in 'SP )
 ; else
-;   ROT OVER 2 - !
+;   ROT OVER -2 + !
 ;   6 - SWAP usr_ticksp + !
 ; endif
     head TASKSTORE,5,"TASK!",docolon,0,0
@@ -181,10 +181,10 @@ endif ; WORDSET_REGIONS
         defw RFROM,RFROM,OVER,LIT,4,MINUS,STORE
         defw LIT,usr_runtask,OVER,LIT,6,MINUS,STORE
 if BANKSWITCHED
-        defw ROT,SWOP,LIT,2,MINUS,STORE
+        defw ROT,SWOP,MINUSTWO,PLUS,STORE
         defw LIT,initsp,FETCH
 else ; BANKSWITCHED
-        defw ROT,OVER,LIT,2,MINUS,STORE
+        defw ROT,OVER,MINUSTWO,PLUS,STORE
 endif ; BANKSWITCHED
         defw LIT,6,MINUS,SWOP,LIT,usr_ticksp,PLUS,STORE
         defw EXIT

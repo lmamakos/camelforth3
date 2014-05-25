@@ -69,7 +69,7 @@
     nohead QABORT,docolon
         defw ABORTQS,TWOSTORE
         defw QBRANCH,QABO2
-        defw LIT,-2,THROW
+        defw MINUSTWO,THROW
 .QABO2  defw EXIT
 
 ;C ABORT"           "ccc<qte>" i*x x1 -- | i*x  Conditionally abort & print message

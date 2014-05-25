@@ -66,7 +66,7 @@
 ; Forth, colon definitions have no code field.
     nohead STORCOLON,docolon
         defw LIT,docolon,LATEST,FETCH,NFATOCFA
-        defw STORECF,LIT,-2,ALLOT,EXIT
+        defw STORECF,MINUSTWO,ALLOT,EXIT
 
 ;C RECURSE          --                          Recurse current definition
 ;   LATEST @ NFA>CFA ,XT ; IMMEDIATE

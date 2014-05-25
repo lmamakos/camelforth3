@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -35,12 +35,12 @@ if WORDSET_TOOLS
 
 ;X .S               --                          Print stack contents
 ;   SP@ S0 - IF
-;       SP@ S0 2 - DO I @ U. -2 +LOOP
+;       SP@ S0 -2 + DO I @ U. -2 +LOOP
 ;   THEN ;
     head DOTS,2,".S",docolon,0,0
         defw SPFETCH,S0,MINUS,QBRANCH,DOTS2
-        defw SPFETCH,S0,LIT,2,MINUS,XDO
-.DOTS1  defw II,FETCH,UDOT,LIT,-2,XPLUSLOOP,DOTS1
+        defw SPFETCH,S0,MINUSTWO,PLUS,XDO
+.DOTS1  defw II,FETCH,UDOT,MINUSTWO,XPLUSLOOP,DOTS1
 .DOTS2  defw EXIT
 
 
@@ -87,7 +87,7 @@ endif ; WORDSET_REGIONS
 ;                DUP COUNT TYPE SPACE
 ;                ROT 1+ ROT ROT
 ;              THEN
-;              2 -
+;              -2 +
 ;       REPEAT
 ;       WINDOW? 2DROP 2* < IF  PW  THEN
 ;   THEN  2R> 2DROP
@@ -122,7 +122,7 @@ if Z88_WINDOWS
 else ; Z88_WINDOWS
         defw SWOP,ONEPLUS,SWOP
 endif ; Z88_WINDOWS
-.WDS5   defw LIT,2,MINUS
+.WDS5   defw MINUSTWO,PLUS
         defw BRANCH,WDS1
 .WDS4   
 if Z88_WINDOWS

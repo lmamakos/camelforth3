@@ -95,7 +95,7 @@
 if WORDSET_REGIONS
         defw NSDS
 endif ; WORDSET_REGIONS
-        defw CREATE,LIT,-2,ALLOT,COMMA,XDOES
+        defw CREATE,MINUSTWO,ALLOT,COMMA,XDOES
 .docon                  ; -- x
         pop hl          ; pointer to data field
         push bc         ; push old TOS

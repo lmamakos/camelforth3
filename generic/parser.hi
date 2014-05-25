@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -70,9 +70,9 @@ else ; WORDSET_BLOCK
         defw ZERO                       ; just use 0 instead of BLK
 endif ; WORDSET_BLOCK
 if WORDSET_FILE
-        defw ROT,LIT,5,PLUS
+        defw ROT,FIVE,PLUS
 else ; WORDSET_FILE
-        defw LIT,5
+        defw FIVE
 endif ; WORDSET_FILE
         defw EXIT
 
@@ -114,29 +114,29 @@ endif ; WORDSET_FILE
 if WORDSET_BLOCK
         defw RFETCH
         defw QBRANCH,rstipD
-        defw DUP,LIT,5,EQUAL
+        defw DUP,FIVE,EQUAL
         defw BRANCH,rstip8
 endif ; WORDSET_BLOCK
 if WORDSET_FILE
 .rstipD defw OVER,TRUE,QBRANCH,rstip2
         defw ZERO,OVER,EQUAL,QBRANCH,rstip3,DROP
-        defw DUP,LIT,5,EQUAL
+        defw DUP,FIVE,EQUAL
 .rstip2 defw BRANCH,rstip8
 .rstip3 defw MINUSONE,OVER,EQUAL,QBRANCH,rstip5,DROP
-        defw DUP,LIT,5,EQUAL
+        defw DUP,FIVE,EQUAL
 .rstip4 defw BRANCH,rstip8
 .rstip5 defw TOR,DUP,LIT,7,EQUAL
         defw QBRANCH,rstip6
         defw DROP,REPOSITIONFILE,THROW
         defw INPUTFBUF,INPUTFLEN,RFETCH,READLINE,THROW
         defw DROP,OVER,EQUAL
-        defw RFETCH,LIT,5,ROT
+        defw RFETCH,FIVE,ROT
         defw BRANCH,rstip7
 .rstip6 defw FALSE
 .rstip7 defw RFROM,DROP
 .rstip8 defw RFROM,ROT,ROT
 else ; WORDSET_FILE
-        defw DUP,LIT,5,EQUAL            ; must=5 if no files/blocks
+        defw DUP,FIVE,EQUAL            ; must=5 if no files/blocks
 endif ; WORDSET_FILE
         defw QBRANCH,rstip9
         defw DROP
@@ -308,7 +308,7 @@ endif ; WORDSET_FASTCODE
         defw TRUE,QBRANCH,QUIT5
         defw MINUSONE,OVER,EQUAL,QBRANCH,QUIT6,DROP
 .QUIT5  defw BRANCH,QUIT8
-.QUIT6  defw LIT,-2,OVER,EQUAL,QBRANCH,QUIT10,DROP
+.QUIT6  defw MINUSTWO,OVER,EQUAL,QBRANCH,QUIT10,DROP
         defw ABORTQS,TWOFETCH,TYPE
 .QUIT9  defw BRANCH,QUIT8
 .QUIT10 defw DUP,XSQUOTE
