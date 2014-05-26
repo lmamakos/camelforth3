@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -33,7 +33,7 @@
 ; ======================================================================
 
         defc    cforigin=25280                  ; ORG address
-        defc    cfissue=$00                     ; CamelForth issue (BCD, $00-$99)
+        defc    cfissue=$03                     ; CamelForth issue (BCD, $00-$99)
         ; NB: The single-digit CamelForth version number, cfver, is defined
         ;     in generic/parser.low - the full displayed version number will
         ;     be:  cfver.cfissue
