@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -86,10 +86,10 @@
         defw EXIT
 
 ;X UNUSED           -- u                        Unused space in current dataspace
-;   DP DPS - unusedend + @
+;   DP DPS - unusedend + @ 1+
 ;   HERE - ;
     head UNUSED,6,"UNUSED",docolon,0,0
-        defw DP,LIT,usr_dps,MINUS,LIT,unusedend,PLUS,FETCH
+        defw DP,LIT,usr_dps,MINUS,LIT,unusedend,PLUS,FETCH,ONEPLUS
         defw HERE,MINUS,EXIT
 
 .unusedend
