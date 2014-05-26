@@ -54,6 +54,14 @@ using the additional source files provided with the system, with the phrase:
   This file provides:
     DUMP	from the Programming Tools Extensions word set
 
+* Enhanced error reporting: ERRORS.FTH
+  ------------------------------------
+  The standard system produces appropriate messages for exceptions
+  -1, -2 and -13, but reports all other exceptions as a numeric value.
+  When loaded, this file provides error messages for all CamelForth-
+  generated exceptions, including identification of the word causing
+  exception -4095.
+
 
 Implementation-defined options: CORE and CORE EXTENSION word sets
 =================================================================

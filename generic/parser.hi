@@ -284,15 +284,36 @@ endif ; WORDSET_BLOCK
         defw ZERO,TICKSOURCEID,STORE
         defw REFILL,DROP,INTERPRET,EXIT
 
+;Z (.ERR)           n --                        Display exception message
+;   CASE -1 OF  ENDOF
+;        -2 OF  ABORT"S 2@ TYPE  ENDOF
+;        -13 OF  ABORT"S 2@ TYPE ." ?" ENDOF
+;        DUP ." Exception # " .
+;   ENDCASE ;
+    head BRDOTERR,6,"(.ERR)",docolon,0,0
+        defw MINUSONE,OVER,NOTEQUAL,QBRANCH,DERR8
+        defw MINUSTWO,OVER,EQUAL,QBRANCH,DERR10
+        defw ABORTQS,TWOFETCH,TYPE
+        defw BRANCH,DERR8
+.DERR10 defw LIT,-13,OVER,EQUAL,QBRANCH,DERR12
+        defw ABORTQS,TWOFETCH,TYPE,XSQUOTE
+        defm 2&" ?"
+        defw TYPE,BRANCH,DERR8
+.DERR12 defw DUP,XSQUOTE
+        defm 12&"Exception # "
+        defw TYPE,DOT
+.DERR8  defw DROP
+        defw EXIT
+
+;Z .ERROR           defer: n --                 Display exception message
+;   DEFER .ERROR
+    head DOTERROR,6,".ERROR",dodefer,0,0
+        defw usr_doterror
 
 ;C QUIT             --  R: i*x --               Interpret from keyboard
 ;   R0 RP!  0 STATE ! 0 usr_fastcomp C!
 ;   BEGIN  ['] INTERPRETK CATCH ?DUP
-;          IF  CASE  -1 OF  ENDOF
-;                    -2 OF  ABORT"S 2@ TYPE  ENDOF
-;                    -13 OF  ABORT"S 2@ TYPE ."  ?"  ENDOF
-;                    DUP ." Exception # " .
-;              ENDCASE
+;          IF  .ERROR
 ;              REVEAL 0 STATE ! 0 usr_fastcomp C! FORTH
 ;          ELSE  STATE C@ 0= IF  ."  ok"  THEN
 ;          THEN
@@ -306,21 +327,8 @@ endif ; WORDSET_FASTCODE
 .QUIT1  defw LIT,INTERPRETK
         defw CATCH,QDUP
         defw QBRANCH,QUIT11
-        defw TRUE,QBRANCH,QUIT5
-        defw MINUSONE,OVER,EQUAL,QBRANCH,QUIT6,DROP
-.QUIT5  defw BRANCH,QUIT8
-.QUIT6  defw MINUSTWO,OVER,EQUAL,QBRANCH,QUIT10,DROP
-        defw ABORTQS,TWOFETCH,TYPE
-.QUIT9  defw BRANCH,QUIT8
-.QUIT10 defw LIT,-13,OVER,EQUAL,QBRANCH,QUIT12,DROP
-        defw ABORTQS,TWOFETCH,TYPE,XSQUOTE
-        defm 2&" ?"
-        defw TYPE,BRANCH,QUIT8
-.QUIT12 defw DUP,XSQUOTE
-        defm 12&"Exception # "
-        defw TYPE,DOT
-        defw DROP
-.QUIT8  defw REVEAL
+        defw DOTERROR
+        defw REVEAL
 if WORDSET_SEARCHORDER
         defw FORTH
 endif ; WORDSET_SEARCHORDER

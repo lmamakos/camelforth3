@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -42,6 +42,7 @@
         defw CKEY       ; KEY
         defw CTYPE      ; TYPE
         defw EKEYS      ; EKEY
+        defw BRDOTERR   ; .ERROR
         defw lastword   ; LATEST
         defw lastenv    ; E0
         defw usr_dps+0  ; CURDS (RAM)
