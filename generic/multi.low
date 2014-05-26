@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -31,19 +31,6 @@ if WORDSET_MULTI
 ;   REFILL (every block or file read)
 ;   GFILL/GSHADE/GPATTERN (every line) (Z88-specific)
 ;   GELLIPSE/GCIRCLE (every "step") (Z88-specific)
-
-
-;Z LINK             -- addr                     Variable containing link to next task
-    head LINK,4,"LINK",docode,0,linkn-linkf
-.linkf  push bc
-        push iy
-        pop hl
-        ld bc,usr_link
-        add hl,bc
-        ld b,h
-        ld c,l
-.linkn
-        next
 
 
 ; Separate versions of EKEY are provided for single and multi-tasked

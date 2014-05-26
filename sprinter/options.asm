@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -82,7 +82,6 @@ module cfproject
         defm    "defining.hi"&$0d&$0a
         defm    "defining.low"&$0d&$0a
         defm    "except.hi"&$0d&$0a
-        defm    "except.low"&$0d&$0a
         defm    "io.hi"&$0d&$0a
         defm    "io.low"&$0d&$0a
         defm    "io.dep"&$0d&$0a

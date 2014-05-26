@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -33,6 +33,10 @@ if WORDSET_MULTI
 ;Z TERM             -- addr                     LINK of the terminal task
     head TERM,4,"TERM",docon,0,0
         defw pertask_start
+
+;Z LINK             -- addr                     Variable containing link to next task
+    head LINK,4,"LINK",douser,0,0
+        defb usr_link
 
 
 ; Each task has space reserved for a data stack, return stack and the "per

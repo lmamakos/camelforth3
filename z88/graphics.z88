@@ -2,8 +2,8 @@
 ; CamelForth for the Zilog Z80
 ; Copyright (c) 1994,1995 Bradford J. Rodriguez
 ; With contributions by Douglas Beattie Jr., 1998
-; Widely extended and reorganised by Garry Lancaster, 1999-2011
-; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2011
+; Widely extended and reorganised by Garry Lancaster, 1999-2014
+; Z88, Sprinter, ZX Spectrum +3/+3e ports by Garry Lancaster, 1999-2014
 ;
 ; This program is free software; you can redistribute it and/or modify
 ; it under the terms of the GNU General Public License as published by
@@ -105,16 +105,8 @@
 ;                               bits 0-1= 0 set pixels
 ;                                         1 reset pixels
 ;                                         2 invert pixels
-    head GMODE,5,"GMODE",docode,0,gbndn-gbndf
-.gbndf  push bc
-        push iy
-        pop hl
-        ld bc,usr_gbounds
-        add hl,bc
-        ld b,h
-        ld c,l
-.gbndn
-        next
+    head GMODE,5,"GMODE",douser,0,0
+        defb usr_gbounds
 
 ;Z GBASE            -- addr                     Address of pointer to graphics base
     head GBASE,5,"GBASE",docon,0,0
