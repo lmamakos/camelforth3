@@ -33,7 +33,7 @@
 ; ======================================================================
 
         defc    cforigin=25280                  ; ORG address
-        defc    cfissue=$03                     ; CamelForth issue (BCD, $00-$99)
+        defc    cfissue=$04                     ; CamelForth issue (BCD, $00-$99)
         ; NB: The single-digit CamelForth version number, cfver, is defined
         ;     in generic/parser.low - the full displayed version number will
         ;     be:  cfver.cfissue
